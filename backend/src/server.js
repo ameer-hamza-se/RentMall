@@ -1,3 +1,4 @@
+import { AnalyticsGate, AnalyticsDaily } from './analytics/analytics-store.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import mongoose from 'mongoose';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
@@ -47,7 +48,7 @@ if (mongoUri) {
   mongoose.connection.on('error', (error) => console.warn('Atlas connection error', error.name));
   try {
     await connectToAtlas(mongoUri);
-    await Listing.init();
+    await Promise.all([Listing.init(), AnalyticsGate.init(), AnalyticsDaily.init()]);
     for await (const ad of Listing.find({ ownerUid: { $exists: true }, adId: { $exists: false } }).select('adId').cursor()) {
       await ensureAdNumber(ad);
     }

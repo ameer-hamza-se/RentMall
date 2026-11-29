@@ -1,3 +1,4 @@
+import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { categories, cities, rateUnits } from '../../../../shared/catalog.js';
@@ -13,6 +14,7 @@ import { useApi } from '../../api/use-api.js';
 
 const money = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 });
 const categoryLabels = Object.fromEntries(categories.map(({ id, label }) => [id, label]));
+const Dashboard = lazy(() => import('../analytics/dashboard.jsx'));
 const AccountDialog = lazy(() => import('../account/account-dialog.jsx'));
 
 function changeUrl(params, changes) {
@@ -44,7 +46,7 @@ function readDarkMode() {
   }
 }
 
-function ProfileMenu({ user, photo, accountPending, onSignIn, onProfile, navigate, aboutPage, profilePage }) {
+function ProfileMenu({ user, photo, accountPending, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
   const [open, setOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(readDarkMode);
   const menu = useRef(null);
@@ -111,6 +113,7 @@ function ProfileMenu({ user, photo, accountPending, onSignIn, onProfile, navigat
           setOpen(false);
           onProfile();
         }}><MarketIcon name="user" />Profile</button>}
+        {user && <NavLink href="/?dashboard=1" className="profile-menu-item" aria-current={dashboardPage ? 'page' : undefined} navigate={(url) => { setOpen(false); navigate(url); }}><MarketIcon name="chart" />Dashboard</NavLink>}
         <button type="button" className="profile-menu-item" role="switch" aria-checked={darkMode} onClick={toggleTheme}>
           <MarketIcon name="moon" />Dark mode
           <span className="profile-menu-switch" aria-hidden="true" />
@@ -143,7 +146,7 @@ function AboutPage({ navigate }) {
   );
 }
 
-function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage }) {
+function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
@@ -165,7 +168,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfil
             <span className="post-label-full">Rent something out</span>
             <span className="post-label-short" aria-hidden="true">Post ad</span>
           </button>
-          <ProfileMenu user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} />
+          <ProfileMenu user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
         </div>
       </div>
       <div className="site-width search-bar">
@@ -274,9 +277,10 @@ function DeleteAdDialog({ item, user, onClose, onDeleted }) {
   );
 }
 
-function ListingCard({ item, href, navigate, favorite, onFavorite, actions }) {
+function ListingCard({ item, href, navigate, favorite, onFavorite, actions, record }) {
+  const card = useImpression(item.slug, record);
   return (
-    <article className="listing-card">
+    <article className="listing-card" ref={card}>
       <ListingPhoto item={item} />
       <div className="card-info">
         <Availability item={item} onChange={actions?.availability} />
@@ -704,8 +708,9 @@ export function Marketplace() {
 
   const params = new URLSearchParams(location);
   const aboutPage = params.get('about') === '1';
-  const profilePage = !aboutPage && params.get('profile') === '1';
-  const link = (changes) => changeUrl(params, { about: null, profile: null, from: null, ...changes });
+  const dashboardPage = !aboutPage && params.get('dashboard') === '1';
+  const profilePage = !aboutPage && !dashboardPage && params.get('profile') === '1';
+  const link = (changes) => changeUrl(params, { about: null, profile: null, dashboard: null, from: null, ...changes });
   const city = cities.find(({ id }) => id === params.get('city')) ?? cities[0];
   const category = categories.find(({ id }) => id === params.get('category'));
   const query = params.get('q')?.trim().slice(0, 80) ?? '';
@@ -715,13 +720,14 @@ export function Marketplace() {
   const maxPrice = unit && /^[1-9]\d{0,6}$/.test(params.get('maxPrice') ?? '') ? params.get('maxPrice') : '';
   const saved = params.get('saved') === '1';
   const slug = params.get('listing');
-  const browse = !aboutPage && !profilePage && city.id === 'sahiwal';
+  const browse = !aboutPage && !profilePage && !dashboardPage && city.id === 'sahiwal';
   const catalog = useApi('/listings?city=sahiwal&limit=60', { enabled: browse && !slug, paginate: true, cache: true });
   const detail = useApi(slug ? '/listings/' + encodeURIComponent(slug) : null, { enabled: browse && !!slug });
   const ownedSlugs = new Set(ownedLocal.map((ad) => ad.slug));
   const all = [...(catalog.body?.items ?? []).filter((ad) => !ownedSlugs.has(ad.slug)), ...ownedLocal];
   const selected = slug && (ownedLocal.find((item) => item.slug === slug)
     ?? (detail.errorStatus === 404 ? null : detail.body?.item ?? catalog.body?.items.find((item) => item.slug === slug)));
+  const recordAnalytics = useAnalytics({ location, user, ready, clickedSlug: browse && uid && selected ? selected.slug : null });
   const detailBackUrl = params.get('from') === 'profile' ? '/?profile=1' : link({ listing: null });
   const adActions = {
     availability: changeAvailability,
@@ -746,23 +752,23 @@ export function Marketplace() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Header city={city.id} query={query} saved={saved} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
-        accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} />
-      {!profilePage && !aboutPage && <CategoryNav category={category?.id} link={link} navigate={navigate} />}
-      {aboutPage ? <AboutPage navigate={navigate} /> : profilePage ? (
+        accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+      {!profilePage && !aboutPage && !dashboardPage && <CategoryNav category={category?.id} link={link} navigate={navigate} />}
+      {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
-          <ProfilePage key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
+          dashboardPage ? <Suspense fallback={<ProfileSkeleton />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
             setSession((previous) => previous.user?.uid === uid ? { ...previous, profile: { ...previous.profile, photo } } : previous);
           }} ads={myAds} adsFailed={adsFailed} retryAds={retryOwnAds} adActions={adActions} navigate={navigate} onEdit={() => setModal({ name: 'account', editing: true })} onPost={showPosts} />
         ) : (
           !ready ? <ProfileSkeleton reconnecting={session.reconnecting} /> : <main className="site-width unavailable" id="main-content">
-            <h1>My profile</h1>
+            <h1>{dashboardPage ? 'Ad performance' : 'My profile'}</h1>
             {session.profileError ? (
               <>
                 <p role="alert">Could not load your saved profile.</p>
                 <button className="secondary-button" type="button" onClick={() => setProfileAttempt((value) => value + 1)}>Try again</button>
               </>
             ) : (
-              <button className="primary-button" type="button" onClick={() => setModal({ name: 'account', editing: !!user, continuation: { label: 'Open my profile' } })}>
+              <button className="primary-button" type="button" onClick={() => setModal({ name: 'account', editing: !!user, continuation: { label: dashboardPage ? 'Open dashboard' : 'Open my profile' } })}>
                 {user ? 'Complete your profile' : 'Sign in or create an account'}
               </button>
             )}
@@ -831,7 +837,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} href={link({ listing: item.slug })} navigate={navigateToAccountPage} favorite={favorites.includes(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
+                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigateToAccountPage} favorite={favorites.includes(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
                   ))}
                 </div>
               </section>
@@ -848,7 +854,7 @@ export function Marketplace() {
               if (modal.continuation?.name) setModal({ ...modal, editing: false, onboarding: false });
               else {
                 setModal(null);
-                if (modal.openProfile || (!slug && !saved)) navigate('/?profile=1');
+                if (modal.openProfile || (!slug && !saved && !dashboardPage)) navigate('/?profile=1');
               }
             }}
             onAuthenticated={(isNew) => {

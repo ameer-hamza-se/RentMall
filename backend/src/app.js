@@ -1,3 +1,4 @@
+import { createAnalyticsRouter } from './analytics/analytics-router.js';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -13,7 +14,7 @@ function serviceUnavailable(response) {
   return response.status(503).set('Retry-After', '2').json({ error: 'RentMall is reconnecting. Try again shortly.' });
 }
 
-export function createApp({ allowedOrigins, getDatabaseStatus, useDatabase = false, fallbackListings = [], accounts, revision }) {
+export function createApp({ allowedOrigins, getDatabaseStatus, useDatabase = false, fallbackListings = [], accounts, revision, analytics }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -34,7 +35,8 @@ export function createApp({ allowedOrigins, getDatabaseStatus, useDatabase = fal
     if (useDatabase && getDatabaseStatus() !== 'connected') return serviceUnavailable(response);
     next();
   }, createListingsRouter({ useDatabase, fallbackListings }));
-  app.use('/api/v1/account', createAccountsRouter(accounts));
+  app.use('/api/v1/analytics', createAnalyticsRouter(accounts, analytics));
+  app.use('/api/v1/account', createAccountsRouter(accounts, analytics));
 
   app.use((_request, response) => {
     response.status(404).json({ error: 'Route not found' });

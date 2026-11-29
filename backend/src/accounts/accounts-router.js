@@ -1,3 +1,4 @@
+import { analyticsStore } from '../analytics/analytics-store.js';
 import { IndividualAdLimitError, Listing, publishedSahiwal, publishNumberedAd, requireIndividualAdSlot } from '../listings/listing-model.js';
 import { individualAdLimitMessage } from '../../../shared/catalog.js';
 import { pakistanMobileNumber, validateDetails } from '../../../shared/profile-details.js';
@@ -115,7 +116,7 @@ const rejectedTokenCodes = new Set([
   'auth/id-token-expired', 'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found',
 ]);
 
-export function createAccountsRouter({ verifyToken, profiles, isReady } = {}) {
+export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, analytics = analyticsStore) {
   const router = express.Router();
   router.use(async (request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -163,6 +164,14 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}) {
       activeAds,
       phone: pakistanMobileNumber(owner?.phone) || null,
     } });
+  });
+
+  router.get('/me/analytics', async (request, response) => {
+    const days = request.query.days ?? '30';
+    if (!['7', '30', '90'].includes(days) || Object.keys(request.query).some(key => key !== 'days')) {
+      return response.status(400).json({ error: 'Choose 7, 30, or 90 days.' });
+    }
+    response.json(await analytics.dashboard(request.identity.uid, Number(days)));
   });
 
   router.get('/me/ads', async (request, response) => {
