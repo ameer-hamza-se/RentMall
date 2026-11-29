@@ -470,6 +470,7 @@ function ProfilePage({ user, profile, onPhoto, ads, adsFailed, retryAds, adActio
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const photoInput = useRef(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const details = [
@@ -527,24 +528,28 @@ function ProfilePage({ user, profile, onPhoto, ads, adsFailed, retryAds, adActio
           <div className="profile-details" id="profile-details" data-open={detailsOpen}>
             <div className="profile-identity">
               <ProfileAvatar className="profile-details-avatar" photo={profile.photo} />
-              <h2>{profile.name}</h2>
+              <div className="profile-identity-copy">
+                <h2>{profile.name}</h2>
+                <button className="profile-photo-button" type="button" onClick={() => photoInput.current?.click()} disabled={uploading || signingOut}>
+                  {uploading ? 'Saving photo…' : profile.photo ? 'Change photo' : 'Upload photo'}
+                </button>
+              </div>
+              <button className="profile-edit" type="button" aria-label="Edit profile" title="Edit profile" disabled={uploading || signingOut} onClick={onEdit}>
+                <MarketIcon name="edit" />
+              </button>
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={changePhoto} disabled={uploading || signingOut} hidden />
             </div>
-            <label className="profile-photo-label">
-              <span>{uploading ? 'Saving photo…' : profile.photo ? 'Change profile photo' : 'Upload profile photo'}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={changePhoto} disabled={uploading || signingOut} />
-            </label>
-            {notice && <p role="status">{notice}</p>}
+            <p className="profile-photo-status" role="status">{notice}</p>
             <dl>
               {details.map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>
             <div className="profile-actions">
-              <button className="profile-edit" type="button" disabled={uploading || signingOut} onClick={onEdit}>
-                <MarketIcon name="edit" />
-                Edit profile
+              <button className="profile-signout" type="button" disabled={signingOut || uploading} onClick={logout}>
+                <MarketIcon name="logout" />
+                {signingOut ? 'Signing out…' : 'Sign out'}
               </button>
-              <button className="signin-link" type="button" disabled={signingOut || uploading} onClick={logout}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
             </div>
             {error && <p className="account-error" role="alert">{error}</p>}
           </div>
