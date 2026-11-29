@@ -1,7 +1,7 @@
 import { BrandLogo } from '../../components/brand-logo.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { categories, cities, rateUnits } from '../../../../shared/catalog.js';
 import { listingSearchCriteria, listingSorts, matchesListingSearch, sortListings } from '../../../../shared/listing-discovery.js';
 import { getOwnerAds, editAvailability, deleteAd } from './marketplace-api.js';
@@ -597,6 +597,7 @@ export function Marketplace() {
   const [ownerAds, setOwnerAds] = useState(null);
   const [adsAttempt, setAdsAttempt] = useState(0);
   const [modal, setModal] = useState(null);
+  const handledSaveIntent = useRef(null);
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [session, setSession] = useState({ ready: false, user: null });
 
@@ -693,16 +694,21 @@ export function Marketplace() {
     setModal(uid ? { name: 'post' } : { name: 'account', continuation: { name: 'post', label: 'Continue to post an ad' } });
   }
 
-  async function toggleFavorite(slug) {
+  function toggleFavorite(slug) {
     if (ownedSlugs.has(slug)) return;
+    const save = !favorites.includes(slug);
     if (!uid) {
-      setModal({ name: 'account', continuation: { name: 'favorite', slug, label: 'Save this rental' } });
+      setModal({ name: 'account', continuation: { name: 'favorite', slug, save, label: 'Save this rental' } });
       return;
     }
+    void updateFavorite(slug, save);
+  }
+
+  async function updateFavorite(slug, save) {
     try {
       const { requestProfile } = await import('../account/account-api.js');
       const profile = await requestProfile(user, {
-        method: favorites.includes(slug) ? 'DELETE' : 'PUT',
+        method: save ? 'PUT' : 'DELETE',
         path: '/favorites/' + encodeURIComponent(slug),
       });
       setSession((current) => current.user?.uid === uid
@@ -714,7 +720,6 @@ export function Marketplace() {
 
   function continueAfterSignIn() {
     const next = modal.continuation;
-    if (next?.name === 'favorite') toggleFavorite(next.slug);
     if (next?.name === 'contact' && selected?.slug === next.slug && uid && selected.available !== false) {
       contactOwner(selected);
       return;
@@ -741,6 +746,17 @@ export function Marketplace() {
   const catalog = useApi('/listings?city=sahiwal&limit=60', { enabled: browse && !slug, paginate: true, cache: true });
   const detail = useApi(slug ? '/listings/' + encodeURIComponent(slug) : null, { enabled: browse && !!slug });
   const ownedSlugs = new Set(ownedLocal.map((ad) => ad.slug));
+  const saveIntent = modal?.name === 'account' && modal.continuation?.name === 'favorite' ? modal.continuation : null;
+  const resumeSave = useEffectEvent(async (intent) => {
+    if (!ownedSlugs.has(intent.slug)) await updateFavorite(intent.slug, intent.save);
+    setModal((current) => current?.continuation === intent ? null : current);
+  });
+  useEffect(() => {
+    if (!uid || !saveIntent || handledSaveIntent.current === saveIntent) return;
+    handledSaveIntent.current = saveIntent;
+    void resumeSave(saveIntent);
+  }, [uid, saveIntent]);
+
   const all = [...(catalog.body?.items ?? []).filter((ad) => !ownedSlugs.has(ad.slug)), ...ownedLocal];
   const selected = slug && (ownedLocal.find((item) => item.slug === slug)
     ?? (detail.errorStatus === 404 ? null : detail.body?.item ?? catalog.body?.items.find((item) => item.slug === slug)));
@@ -864,7 +880,7 @@ export function Marketplace() {
         </main>
       )}
       <footer className="site-footer"><div className="site-width"><BrandLogo /><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
-      {modal?.name === 'account' && (
+      {modal?.name === 'account' && (!saveIntent || (ready && !uid)) && (
         <Suspense fallback={<span className="sr-only" role="status">Loading account options…</span>}>
           <AccountDialog
             onComplete={(id, profile) => {
