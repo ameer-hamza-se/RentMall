@@ -277,6 +277,17 @@ function DeleteAdDialog({ item, user, onClose, onDeleted }) {
   );
 }
 
+function FavoriteButton({ item, saved, onToggle, showLabel = false }) {
+  return (
+    <button type="button" className={showLabel ? 'detail-favorite' : 'favorite'}
+      aria-label={(saved ? 'Remove from' : 'Add to') + ' saved rentals: ' + item.title}
+      aria-pressed={saved} onClick={() => onToggle(item.slug)}>
+      <MarketIcon name="heart" filled={saved} />
+      {showLabel && <span>{saved ? 'Saved' : 'Save ad'}</span>}
+    </button>
+  );
+}
+
 function ListingCard({ item, href, navigate, favorite, onFavorite, actions, record }) {
   const card = useImpression(item.slug, record);
   return (
@@ -292,11 +303,7 @@ function ListingCard({ item, href, navigate, favorite, onFavorite, actions, reco
         </p>
       </div>
       {actions && <OwnerAdActions item={item} actions={actions} />}
-      {onFavorite && (
-        <button type="button" className="favorite" aria-label={(favorite ? 'Remove from' : 'Add to') + ' saved rentals: ' + item.title} aria-pressed={favorite} onClick={() => onFavorite(item.slug)}>
-          <MarketIcon name="heart" filled={favorite} />
-        </button>
-      )}
+      {onFavorite && <FavoriteButton item={item} saved={favorite} onToggle={onFavorite} />}
     </article>
   );
 }
@@ -403,7 +410,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onContact, actions, backUrl, navigate }) {
+function Detail({ item, onContact, actions, favorite, onFavorite, backUrl, navigate }) {
   const [photo, setPhoto] = useState(0);
   const photoCount = item.photos?.length ?? item.imageCount ?? 0;
   const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
@@ -428,6 +435,7 @@ function Detail({ item, onContact, actions, backUrl, navigate }) {
           <div className="detail-listing-actions">
             <Availability item={item} onChange={actions?.availability} />
             {actions && <OwnerAdActions item={item} actions={actions} />}
+            {onFavorite && <FavoriteButton item={item} saved={favorite} onToggle={onFavorite} showLabel />}
           </div>
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
           <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
@@ -806,7 +814,8 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
+        selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined}
+          favorite={favorites.includes(selected.slug)} onFavorite={ownedSlugs.has(selected.slug) ? undefined : toggleFavorite} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
