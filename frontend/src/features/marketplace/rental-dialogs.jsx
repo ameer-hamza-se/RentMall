@@ -156,7 +156,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
           <div>
             <label>
               <span>Search keywords <span className="optional">(optional)</span></span>
-              <input name="keywords" defaultValue={draft.keywords?.join(', ')} aria-describedby="keyword-help" placeholder="e.g. car, automatic, hatchback" />
+              <input name="keywords" defaultValue={draft.keywords?.join(', ')} aria-describedby="keyword-help" placeholder="Enter keywords related to your item" />
             </label>
             <small id="keyword-help" className="muted">Add up to {maxListingKeywords} words or phrases, separated by commas.</small>
           </div>
