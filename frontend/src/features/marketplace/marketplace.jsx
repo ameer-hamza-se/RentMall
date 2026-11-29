@@ -598,6 +598,9 @@ export function Marketplace() {
   const [adsAttempt, setAdsAttempt] = useState(0);
   const [modal, setModal] = useState(null);
   const handledSaveIntent = useRef(null);
+  const favoriteWrites = useRef(new Map());
+  const [favoriteChanges, setFavoriteChanges] = useState(() => new Map());
+  const [favoriteError, setFavoriteError] = useState(null);
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [session, setSession] = useState({ ready: false, user: null });
 
@@ -636,7 +639,11 @@ export function Marketplace() {
 
   const { ready, user } = session;
   const uid = session.complete ? user?.uid : null;
-  const favorites = session.profile?.favorites ?? [];
+  const favorites = new Set(session.profile?.favorites);
+  for (const [slug, save] of favoriteChanges.get(uid) ?? []) {
+    if (save) favorites.add(slug);
+    else favorites.delete(slug);
+  }
   const myAds = uid && ownerAds?.uid === uid ? ownerAds.items : null;
   const ownedLocal = myAds ?? [];
   const adsFailed = ownerAds?.uid === uid && !!ownerAds?.failed;
@@ -696,7 +703,7 @@ export function Marketplace() {
 
   function toggleFavorite(slug) {
     if (ownedSlugs.has(slug)) return;
-    const save = !favorites.includes(slug);
+    const save = !favorites.has(slug);
     if (!uid) {
       setModal({ name: 'account', continuation: { name: 'favorite', slug, save, label: 'Save this rental' } });
       return;
@@ -704,17 +711,58 @@ export function Marketplace() {
     void updateFavorite(slug, save);
   }
 
+  function showFavoriteChange(slug, save) {
+    setFavoriteChanges((previous) => {
+      const accounts = new Map(previous);
+      const changes = new Map(accounts.get(uid));
+      if (save === undefined) changes.delete(slug);
+      else changes.set(slug, save);
+      if (changes.size) accounts.set(uid, changes);
+      else accounts.delete(uid);
+      return accounts;
+    });
+  }
+
   async function updateFavorite(slug, save) {
+    const key = JSON.stringify([uid, slug]);
+    const existing = favoriteWrites.current.get(key);
+    setFavoriteError(null);
+    showFavoriteChange(slug, save);
+    if (existing) {
+      existing.desired = save;
+      return;
+    }
+
+    const write = { desired: save };
+    favoriteWrites.current.set(key, write);
     try {
       const { requestProfile } = await import('../account/account-api.js');
-      const profile = await requestProfile(user, {
-        method: save ? 'PUT' : 'DELETE',
-        path: '/favorites/' + encodeURIComponent(slug),
-      });
-      setSession((current) => current.user?.uid === uid
-        ? { ...current, profile: { ...current.profile, favorites: profile.favorites ?? [] } } : current);
+      let sent;
+      do {
+        sent = write.desired;
+        try {
+          await requestProfile(user, {
+            method: sent ? 'PUT' : 'DELETE',
+            path: '/favorites/' + encodeURIComponent(slug),
+          });
+          const confirmedSave = sent;
+          setSession((current) => {
+            if (current.user?.uid !== uid || !current.profile) return current;
+            // A response for one listing must not overwrite a newer change to another.
+            const confirmed = new Set(current.profile.favorites);
+            if (confirmedSave) confirmed.add(slug);
+            else confirmed.delete(slug);
+            return { ...current, profile: { ...current.profile, favorites: [...confirmed] } };
+          });
+        } catch (error) {
+          if (sent === write.desired) throw error;
+        }
+      } while (sent !== write.desired);
     } catch {
-      window.alert('Could not update your saved rentals. Try again.');
+      setFavoriteError({ uid, message: 'Could not update your saved rentals. Try again.' });
+    } finally {
+      favoriteWrites.current.delete(key);
+      showFavoriteChange(slug, undefined);
     }
   }
 
@@ -773,7 +821,7 @@ export function Marketplace() {
     && matchesListingSearch(item, search)
     && (!unit || item.rateUnit === unit)
     && (!maxPrice || item.priceMinor <= Number(maxPrice) * 100)
-    && (!saved || !ownedSlugs.has(item.slug) && favorites.includes(item.slug))
+    && (!saved || !ownedSlugs.has(item.slug) && favorites.has(item.slug))
   )), sort);
   const home = !category && !query && !unit && !sort && !saved;
   const groups = home ? categories.map(({ id, label }) => ({ id, title: label, items: filtered.filter((item) => item.category === id) })) : [
@@ -786,6 +834,7 @@ export function Marketplace() {
       <Header city={city.id} query={query} saved={saved} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
         accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+      {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
       {!profilePage && !aboutPage && !dashboardPage && <CategoryNav category={category?.id} link={link} navigate={navigate} />}
       {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
@@ -831,7 +880,7 @@ export function Marketplace() {
         </main>
       ) : slug ? (
         selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined}
-          favorite={favorites.includes(selected.slug)} onFavorite={ownedSlugs.has(selected.slug) ? undefined : toggleFavorite} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
+          favorite={favorites.has(selected.slug)} onFavorite={ownedSlugs.has(selected.slug) ? undefined : toggleFavorite} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -871,7 +920,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.includes(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
+                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
                   ))}
                 </div>
               </section>

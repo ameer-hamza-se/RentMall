@@ -169,9 +169,12 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .card-info h3 { font-size: 1rem; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
 .card-location { display: flex; align-items: center; gap: .25rem; color: var(--muted); font-size: .875rem; }
 .card-location .card-pin { width: 1rem; height: 1rem; }
-.favorite { position: absolute; z-index: 1; inset: .5rem .5rem auto auto; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); transition: color .16s var(--ease-out), background-color .16s var(--ease-out); }
-.favorite, .detail-favorite { color: var(--error); }
-.favorite:hover, .detail-favorite:hover { background: var(--raised); }
+.favorite { position: absolute; z-index: 1; inset: .5rem .5rem auto auto; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: #fff; }
+.favorite .market-icon { width: 1.5rem; height: 1.5rem; stroke-width: 2; filter: drop-shadow(0 1px 2px #000e); }
+.favorite[aria-pressed='true'] { color: #e11d48; }
+.favorite-error { color: var(--error); padding-block: .75rem; }
+.detail-favorite { color: var(--error); }
+.detail-favorite:hover { background: var(--raised); }
 .detail-favorite { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-inline: .75rem; border: 1px solid var(--line); border-radius: var(--control-radius); font-size: .875rem; font-weight: 600; }
 .state-box, .detail-content { border: 1px solid var(--line); background: var(--surface); border-radius: var(--card-radius); padding: 1.25rem; }
 .state-box :is(a, button) { margin-top: .7rem; }
