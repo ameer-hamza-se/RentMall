@@ -4,9 +4,9 @@ The signed-in profile menu links to `/?dashboard=1`. Only the verified Firebase 
 
 ## Counting
 
-- Impressions require at least 50% of a public card to remain visible for one continuous second in a foreground tab. The browser records each card once per page visit. Revalidation and rerenders reuse the visit ID. Guest impressions use a random browser identifier.
-- Clicks mean signed-in visitors opening an ad detail page, including direct links, not pressing Rent this. The API verifies Firebase identity. Anonymous clicks are rejected.
-- The same account can generate another counted click for the same ad exactly five minutes after its last counted click. Ignored repeats do not extend this rolling window. Refreshes and concurrent tabs cannot bypass it.
+- An impression counts once per page visit when a listing detail opens in a foreground tab or when at least 50% of a listing card stays visible for one continuous second. A catalog visit and a detail visit can each count. Revalidation and rerenders reuse the visit ID.
+- A click counts when a guest or signed-in visitor opens an ad detail page in a foreground tab, including direct links. The API uses a verified Firebase identity for members and a random browser identifier for guests.
+- The same account or guest browser identifier can generate another click on the same ad five minutes after its last counted click. Ignored repeats do not extend the window.
 - The server excludes the owner's signed-in activity and missing or unpublished ads. It never accepts an owner UID or client timestamp from the request.
 - MongoDB transactions claim a unique visitor/ad gate and increment the daily count together. Failed counter writes roll back the claim. Gates expire after a day. Daily counters are indexed by owner and Pakistan calendar date.
 - Deleted ads retain historical totals and appear as deleted in the selected period. All current ads appear even with zero traffic. Tracking begins at deployment, without estimated historical data.

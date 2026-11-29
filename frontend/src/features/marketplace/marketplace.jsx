@@ -736,7 +736,7 @@ export function Marketplace() {
   const all = [...(catalog.body?.items ?? []).filter((ad) => !ownedSlugs.has(ad.slug)), ...ownedLocal];
   const selected = slug && (ownedLocal.find((item) => item.slug === slug)
     ?? (detail.errorStatus === 404 ? null : detail.body?.item ?? catalog.body?.items.find((item) => item.slug === slug)));
-  const recordAnalytics = useAnalytics({ location, user, ready, clickedSlug: browse && uid && selected ? selected.slug : null });
+  const recordAnalytics = useAnalytics({ location, user, ready, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
   const detailBackUrl = params.get('from') === 'profile' ? '/?profile=1' : link({ listing: null });
   const adActions = {
     availability: changeAvailability,

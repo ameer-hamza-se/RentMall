@@ -36,9 +36,13 @@ test('MongoDB analytics are atomic, isolated by owner, and obey a rolling five-m
     assert.equal(await store.record(guests, start), true);
     assert.equal(await store.record(guests, start), false, 'same page visit deduplicates');
     assert.equal(await store.record({ ...guests, visit: randomUUID() }, start), true);
+    const guestClick = { ...guests, kind: 'click' };
+    assert.equal(await store.record(guestClick, start), true);
+    assert.equal(await store.record({ ...guestClick, visit: randomUUID() }, new Date(start.getTime() + 299999)), false);
+    assert.equal(await store.record(guestClick, new Date(start.getTime() + 300000)), true);
     await Promise.all(Array.from({ length: 8 }, (_, i) => store.record({ ...event, uid: 'v' + i, actor: 'user:v' + i }, start)));
     let summary = await store.dashboard('owner', 7, new Date(start.getTime() + 300001));
-    assert.deepEqual(summary.totals, { impressions: 2, clicks: 10 });
+    assert.deepEqual(summary.totals, { impressions: 2, clicks: 12 });
     assert.equal(summary.series.length, 7);
     assert.equal(summary.items.length, 2);
     assert.equal((await store.dashboard('other-owner', 7)).totals.clicks, 0);
@@ -49,7 +53,7 @@ test('MongoDB analytics are atomic, isolated by owner, and obey a rolling five-m
     await listings.deleteOne({ slug: 'test-ad' });
     summary = await store.dashboard('owner', 7, new Date(start.getTime() + 300001));
     assert.equal(summary.items.find(ad => ad.slug === 'test-ad').status, 'deleted');
-    assert.equal(summary.totals.clicks, 11);
+    assert.equal(summary.totals.clicks, 13);
   } finally {
     for (const model of [listings, gates, dailyStats]) {
       assert.ok(model.collection.name.startsWith(prefix));

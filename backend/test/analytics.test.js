@@ -28,21 +28,25 @@ function send(body, token) {
   return fetch(url + '/analytics/events', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
 }
 
-test('tracking rejects anonymous clicks, invalid tokens, impersonation and malformed events', async () => {
-  assert.equal((await send(event())).status, 401);
+test('tracking requires a guest identifier or valid token and rejects impersonation and malformed events', async () => {
+  assert.equal((await send(event())).status, 400);
   assert.equal((await send(event(), 'invalid')).status, 401);
   assert.equal((await send({ ...event(), uid: 'owner' }, 'visitor')).status, 400);
   assert.equal((await send({ ...event(), slug: { $ne: '' } }, 'visitor')).status, 400);
   assert.equal((await send({ ...event(), kind: 'impression' })).status, 400);
   assert.equal(recorded.length, 0);
 });
-test('click identity comes from Firebase and guests can record impressions only', async () => {
+test('analytics accepts impressions and clicks from guests and uses Firebase identity when signed in', async () => {
   assert.equal((await send(event(), 'visitor')).status, 204);
   assert.equal(recorded.at(-1).actor, 'user:visitor');
   assert.equal(recorded.at(-1).uid, 'visitor');
-  assert.equal((await send({ ...event(), kind: 'impression', guest: randomUUID() })).status, 204);
-  assert.equal(recorded.at(-1).uid, undefined);
-  assert.match(recorded.at(-1).actor, /^guest:/);
+  const guest = randomUUID();
+  for (const kind of ['impression', 'click']) {
+    assert.equal((await send({ ...event(), kind, guest })).status, 204);
+    assert.equal(recorded.at(-1).kind, kind);
+    assert.equal(recorded.at(-1).uid, undefined);
+    assert.equal(recorded.at(-1).actor, 'guest:' + guest);
+  }
 });
 test('dashboard is private, never cached, and cannot request another owner or unlimited dates', async () => {
   assert.equal((await fetch(url + '/account/me/analytics')).status, 401);

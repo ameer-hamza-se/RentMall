@@ -14,7 +14,7 @@ function guestIdentity() {
   return guestId;
 }
 
-export function useAnalytics({ location, user, ready, clickedSlug }) {
+export function useAnalytics({ location, user, ready, detailSlug }) {
   const visit = useMemo(() => ({ id: crypto.randomUUID(), sent: new Set(), location }), [location]);
   const record = useCallback(async (kind, slug) => {
     if (!ready || !slug) return;
@@ -33,14 +33,17 @@ export function useAnalytics({ location, user, ready, clickedSlug }) {
     }
   }, [ready, user, visit]);
   useEffect(() => {
-    if (!clickedSlug || !user) return;
+    if (!detailSlug) return;
     function visible() {
-      if (document.visibilityState === 'visible') void record('click', clickedSlug);
+      if (document.visibilityState !== 'visible') return;
+      // The ad detail is visible even when the visitor skipped the catalog card.
+      void record('impression', detailSlug);
+      void record('click', detailSlug);
     }
     visible();
     document.addEventListener('visibilitychange', visible);
     return () => document.removeEventListener('visibilitychange', visible);
-  }, [clickedSlug, user, record]);
+  }, [detailSlug, record]);
   return record;
 }
 

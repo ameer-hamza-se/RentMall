@@ -70,7 +70,7 @@ export default function Dashboard({ user, navigate, onPost }) {
       : <>
         <div className="dashboard-period muted">{dateLabel(body.start)} – {dateLabel(body.end)} · Pakistan time</div>
         <section className="dashboard-metrics" aria-label="Performance totals">
-          <article className="dashboard-metric"><h2>Total impressions</h2><strong>{number.format(body.totals.impressions)}</strong><p>Times your ad cards were seen</p></article>
+          <article className="dashboard-metric"><h2>Total impressions</h2><strong>{number.format(body.totals.impressions)}</strong><p>Times your ad cards or ad pages were seen</p></article>
           <article className="dashboard-metric"><h2>Total clicks</h2><strong>{number.format(body.totals.clicks)}</strong><p>Counted visits to your ad pages</p></article>
         </section>
         <Trend series={body.series} />

@@ -20,7 +20,6 @@ export function createAnalyticsRouter({ verifyToken, isReady } = {}, store = ana
       try { uid = (await verifyToken(token)).uid; }
       catch (error) { return response.sendStatus(error.code?.startsWith('auth/') ? 401 : 503); }
     }
-    if (!uid && body.kind === 'click') return response.sendStatus(401);
     if (!uid && (typeof body.guest !== 'string' || !/^[0-9a-f-]{36}$/.test(body.guest))) return response.sendStatus(400);
     const actor = uid ? 'user:' + uid : 'guest:' + body.guest;
     const now = Date.now();
