@@ -1,3 +1,4 @@
+import { BrandLogo } from '../../components/brand-logo.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -156,8 +157,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfil
     <header className="site-header">
       <div className="site-width topbar">
         <NavLink className="brand" href="/" navigate={navigate} aria-label="RentMall home">
-          <span className="brand-mark" aria-hidden="true"><i /><i /></span>
-          <span>Rent<span>Mall</span></span>
+          <BrandLogo alt="" />
         </NavLink>
         <div className="header-actions">
           <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
@@ -850,7 +850,7 @@ export function Marketplace() {
           </section>
         </main>
       )}
-      <footer className="site-footer"><div className="site-width"><strong>RentMall</strong><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
+      <footer className="site-footer"><div className="site-width"><BrandLogo /><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
       {modal?.name === 'account' && (
         <Suspense fallback={<span className="sr-only" role="status">Loading account options…</span>}>
           <AccountDialog

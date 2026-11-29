@@ -68,11 +68,9 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .site-header { background: var(--surface); }
 .topbar, .header-actions, .search-bar, .search-form, .city-selector { display: flex; align-items: center; }
 .topbar { justify-content: space-between; gap: 1rem; min-height: 4.25rem; }
-.brand { display: inline-flex; gap: .5rem; align-items: center; font-size: 1.625rem; line-height: 1; letter-spacing: -.04em; font-weight: 600; white-space: nowrap; }
-.brand > span:last-child > span { color: var(--violet); }
-.brand-mark { position: relative; display: grid; place-items: center; background: var(--action); width: 2rem; height: 2rem; border-radius: var(--control-radius); }
-.brand-mark i { width: .63rem; height: 1.18rem; position: absolute; border: 2px solid #fff; border-radius: .5rem; transform: translate(-.2rem, .14rem) rotate(37deg); }
-.brand-mark i + i { transform: translate(.2rem, -.14rem) rotate(37deg); border-color: #fff; }
+.brand { display: inline-flex; flex: none; align-items: center; min-height: 2.75rem; }
+.brand-logo { display: block; width: 8.25rem; height: auto; }
+:root[data-theme='dark'] .brand-logo { filter: invert(1) hue-rotate(180deg); }
 .header-actions { gap: 1rem; }
 .profile-button { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; border-radius: 2rem; color: var(--ink); font-weight: 600; }
 .profile-avatar { display: grid; flex: none; place-items: center; width: 2.5rem; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out); }
@@ -194,7 +192,7 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .listing-safety { display: grid; gap: .5rem; list-style: disc; padding-inline-start: 1.25rem; color: var(--secondary); }
 .site-footer { border-top: 1px solid var(--line); background: var(--raised); color: var(--muted); }
 .site-footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem 1rem; padding-block: 1.1rem; font-size: .9rem; }
-.site-footer strong { color: var(--ink); font-size: 1.08rem; }
+.site-footer .brand-logo { width: 6rem; }
 body:has(.rental-dialog[open]) { overflow: hidden; }
 .rental-dialog { width: min(calc(100% - 1.5rem), 37rem); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); margin: auto; border: 1px solid var(--line); border-radius: 1rem; color: var(--ink); background: var(--surface); box-shadow: 0 12px 32px #19151e26; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .rental-dialog[open] { animation: dialog-enter .22s var(--ease-out) both; }
@@ -208,8 +206,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 .signin-dialog .dialog-heading { display: grid; justify-items: center; gap: 1.15rem; }
 .signin-dialog .dialog-header h2 { font-size: clamp(1.35rem, 5vw, 1.65rem); letter-spacing: -.03em; }
 .signin-dialog .close-button { position: absolute; inset: .8rem .8rem auto auto; }
-.signin-dialog .signin-mark { width: 2.5rem; height: 2.5rem; border-radius: var(--control-radius); }
-.signin-mark i { scale: 1.16; }
+.signin-dialog .signin-logo { width: 9rem; }
 .signin-dialog .dialog-body { padding: .45rem clamp(1.1rem, 5vw, 1.9rem) 1.7rem; }
 .signin-choices { display: grid; gap: .7rem; }
 .signin-choices .secondary-button { min-height: 2.75rem; border-color: var(--line); }
@@ -299,8 +296,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 29rem) {
   .topbar { gap: .45rem; }
-  .brand { font-size: 1.25rem; gap: .35rem; }
-  .brand-mark { width: 1.9rem; height: 1.9rem; }
+  .brand-logo { width: 6.75rem; }
   .header-actions { gap: .5rem; }
   .saved-link { justify-content: center; min-width: 2.75rem; }
 

@@ -1,3 +1,4 @@
+import { BrandLogo } from '../../components/brand-logo.jsx';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, getAdditionalUserInfo, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, requestProfile } from './account-api.js';
@@ -108,7 +109,7 @@ function CredentialsDialog({ onClose, onAuthenticated }) {
   }
 
   return (
-    <Dialog title={title} className="signin-dialog" headingMark={<span className="brand-mark signin-mark" aria-hidden="true"><i /><i /></span>} busy={busy} onClose={onClose}>
+    <Dialog title={title} className="signin-dialog" headingMark={<BrandLogo className="signin-logo" alt="" />} busy={busy} onClose={onClose}>
       {!auth ? <div className="dialog-body">Account sign-in is unavailable on this build.</div> : mode === 'choose' ? (
         <div className="dialog-body signin-choices">
           <button className="secondary-button google-button" type="button" disabled={busy} onClick={useGoogle}>
