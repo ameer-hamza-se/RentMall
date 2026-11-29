@@ -403,7 +403,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onRent, actions, backUrl, navigate }) {
+function Detail({ item, onContact, actions, backUrl, navigate }) {
   const [photo, setPhoto] = useState(0);
   const photoCount = item.photos?.length ?? item.imageCount ?? 0;
   const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
@@ -431,7 +431,7 @@ function Detail({ item, onRent, actions, backUrl, navigate }) {
           </div>
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
           <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
-          <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onRent}>Rent this</button>
+          <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onContact}>Contact owner</button>
           <h2>Description</h2>
           <p className="listing-description">{item.summary}</p>
           <h2>Safety measures</h2>
@@ -674,11 +674,11 @@ export function Marketplace() {
     window.scrollTo(0, 0);
   }
 
-  function navigateToAccountPage(url) {
-    navigate(url);
-    if (ready && !user) {
-      setModal({ name: 'account', continuation: { label: 'Continue to listing' } });
-    }
+  function contactOwner(item) {
+    if (item.available === false) return;
+    setModal(uid
+      ? { name: 'contact', slug: item.slug }
+      : { name: 'account', continuation: { name: 'contact', slug: item.slug, label: 'Continue to contact owner' } });
   }
 
   function showPosts() {
@@ -707,6 +707,10 @@ export function Marketplace() {
   function continueAfterSignIn() {
     const next = modal.continuation;
     if (next?.name === 'favorite') toggleFavorite(next.slug);
+    if (next?.name === 'contact' && selected?.slug === next.slug && uid && selected.available !== false) {
+      contactOwner(selected);
+      return;
+    }
     if (!next) navigate('/?profile=1');
     setModal(next?.name === 'post' ? { name: 'post' } : null);
   }
@@ -787,22 +791,22 @@ export function Marketplace() {
           <p className="muted">RentMall is currently available in Sahiwal.</p>
           <NavLink className="primary-button" href="/" navigate={navigate}>Browse Sahiwal</NavLink>
         </main>
-      ) : !uid && (slug || saved) ? (
+      ) : !uid && saved && !slug ? (
         <main className="site-width unavailable" id="main-content">
           <h1>{session.profileError ? 'Could not load your saved profile' : !ready
             ? (session.reconnecting ? 'Reconnecting to load your profile…' : 'Checking your sign-in…')
-            : (saved ? 'Sign in to see saved rentals' : 'Sign in to view this listing')}</h1>
+            : 'Sign in to see saved rentals'}</h1>
           {session.profileError ? (
             <button type="button" className="secondary-button" onClick={() => setProfileAttempt((value) => value + 1)}>Try again</button>
           ) : ready && (
-            <button type="button" className="primary-button" onClick={() => setModal({ name: 'account', continuation: { label: saved ? 'Continue to saved rentals' : 'Continue to listing' } })}>
+            <button type="button" className="primary-button" onClick={() => setModal({ name: 'account', continuation: { label: 'Continue to saved rentals' } })}>
               {user ? 'Complete your profile' : 'Sign in or create an account'}
             </button>
           )}
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined} onRent={() => setModal({ name: 'rent' })} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
+        selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -842,7 +846,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigateToAccountPage} favorite={favorites.includes(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
+                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.includes(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
                   ))}
                 </div>
               </section>
@@ -904,7 +908,7 @@ export function Marketplace() {
           catalog.invalidate();
         }} />
       )}
-      {uid && modal?.name === 'rent' && selected && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
+      {uid && modal?.name === 'contact' && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
     </>
   );
 }
