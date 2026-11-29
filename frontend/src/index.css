@@ -184,7 +184,7 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .detail-image .listing-photo { aspect-ratio: 4 / 3; object-fit: contain; }
 .gallery-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .photo-caption { margin-top: .5rem; font-size: .88rem; }
-.photo-caption a, .site-footer a { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
+.photo-caption a { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
 .detail-content { display: grid; gap: .75rem; min-width: 0; }
 .detail-content h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; overflow-wrap: anywhere; }
 .detail-content h2 { font-size: 1.125rem; margin-top: .5rem; }

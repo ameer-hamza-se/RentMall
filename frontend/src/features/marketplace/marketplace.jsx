@@ -845,7 +845,7 @@ export function Marketplace() {
           </section>
         </main>
       )}
-      <footer className="site-footer"><div className="site-width"><strong>RentMall</strong><span>Sahiwal · Lahore and Faisalabad coming soon</span><a href="/photo-credits.html">Photo credits</a></div></footer>
+      <footer className="site-footer"><div className="site-width"><strong>RentMall</strong><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
       {modal?.name === 'account' && (
         <Suspense fallback={<span className="sr-only" role="status">Loading account options…</span>}>
           <AccountDialog

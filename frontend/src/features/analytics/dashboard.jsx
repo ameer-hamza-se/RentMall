@@ -88,7 +88,6 @@ export default function Dashboard({ user, navigate, onPost }) {
             </tr>)}</tbody>
           </table>}
         </section>
-        <aside className="dashboard-notes"><h2>How counting works</h2><p>An impression counts when at least half an ad card is visible for one second, once per page visit. A click counts when a signed-in visitor opens the ad, including a direct link. Repeat visits by the same account within five minutes of its last counted click are excluded, as is your own signed-in activity.</p><p>Tracking starts with this release. Earlier visits are not included. Deleted ads retain their recorded performance for this period.</p></aside>
       </>}
   </main>;
 }
