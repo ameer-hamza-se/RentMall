@@ -524,8 +524,8 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 }
 .profile-menu-item:is(:hover, :focus-visible, [aria-current='page']) { background: var(--raised); color: var(--violet); }
 .profile-menu-item:focus-visible { outline-offset: -2px; }
-.profile-menu-item.menu-signout { margin-top: .25rem; background: #884b57; color: white; }
-.profile-menu-item.menu-signout:is(:hover, :focus-visible) { background: #733d49; }
+.profile-menu-item.menu-signout { margin-top: .25rem; background: #9d2039; color: white; }
+.profile-menu-item.menu-signout:is(:hover, :focus-visible) { background: #56202b; }
 .profile-menu-switch {
   display: flex;
   align-items: center;
