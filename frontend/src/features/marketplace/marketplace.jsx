@@ -181,7 +181,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignOut, onSignI
         </label>
         <form className="search-form" role="search" onSubmit={search}>
           <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
-          <button type="submit" className="primary-button search-button" aria-label="Search"><MarketIcon name="search" /></button>
+          <button type="submit" className="primary-button search-button"><MarketIcon name="search" /> Search</button>
         </form>
       </div>
     </header>
@@ -957,7 +957,7 @@ export function Marketplace() {
                   <NavLink href={link({ category: group.id })} navigate={navigate}>View all {group.items.length}</NavLink>
                 </div>}
                 <div className="listing-grid">
-                  {(home ? group.items.slice(0, 4) : group.items).map((item) => (
+                  {(home ? group.items.slice(0, 5) : group.items).map((item) => (
                     <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} pending={favoriteChanges.get(uid)?.has(item.slug)} favorite={favorites.has(item.slug)} onFavorite={canInteractWithListing(item) ? toggleFavorite : undefined} />
                   ))}
                 </div>
