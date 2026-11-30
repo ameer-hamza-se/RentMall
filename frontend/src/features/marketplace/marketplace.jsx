@@ -148,49 +148,79 @@ function AboutPage({ navigate }) {
   );
 }
 
-function Header({ city, query, saved, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
+function Header({ city, query, category, showSearch, saved, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
+  const header = useRef(null);
+  const browsingTools = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!showSearch) return;
+    function update() {
+      setScrolled(browsingTools.current.getBoundingClientRect().bottom <= header.current.getBoundingClientRect().bottom);
+    }
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header.current);
+    observer.observe(browsingTools.current);
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+    };
+  }, [showSearch]);
+
+  const compact = !showSearch || scrolled;
+
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
   }
 
   return (
-    <header className="site-header">
-      <div className="site-width topbar">
-        <NavLink className="brand" href="/" navigate={navigate} aria-label="RentMall home">
-          <BrandLogo alt="" />
-        </NavLink>
-        <div className="header-actions">
-          <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
-            <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
+    <>
+      <header ref={header} className={showSearch ? 'site-header browsing-header' : 'site-header'}>
+        <div className="site-width topbar">
+          <NavLink className="brand" href="/" navigate={navigate} aria-label="RentMall home">
+            <BrandLogo alt="" />
           </NavLink>
-          <button className="primary-button post-button" type="button" aria-label="Rent something out" onClick={onPost} disabled={city !== 'sahiwal'}>
-            <MarketIcon name="plus" />
-            <span className="post-label-full">Rent something out</span>
-            <span className="post-label-short" aria-hidden="true">Post ad</span>
-          </button>
-          <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+          {compact && <CategoryNav compact category={category} link={link} navigate={navigate} />}
+          <div className="header-actions">
+            <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
+              <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
+            </NavLink>
+            <button className="primary-button post-button" type="button" aria-label="Rent something out" onClick={onPost} disabled={city !== 'sahiwal'}>
+              <MarketIcon name="plus" />
+              <span className="post-label-full">Rent something out</span>
+              <span className="post-label-short" aria-hidden="true">Post ad</span>
+            </button>
+            <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+          </div>
         </div>
-      </div>
-      <div className="site-width search-bar">
-        <label className="city-selector">
-          <span className="city-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
-          <select aria-label="City" value={city} onChange={(event) => navigate(link({ city: event.target.value, listing: null, saved: null }))}>
-            {cities.map(({ id, label }) => <option key={id} value={id}>{label}{id !== 'sahiwal' ? ' · Coming soon' : ''}</option>)}
-          </select>
-        </label>
-        <form className="search-form" role="search" onSubmit={search}>
-          <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
-          <button type="submit" className="primary-button search-button"><MarketIcon name="search" /> Search</button>
-        </form>
-      </div>
-    </header>
+      </header>
+      {showSearch && <div ref={browsingTools}>
+        <div className="search-band">
+          <div className="site-width search-bar">
+              <label className="city-selector">
+                <span className="city-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
+                <select aria-label="City" value={city} onChange={(event) => navigate(link({ city: event.target.value, listing: null, saved: null }))}>
+                  {cities.map(({ id, label }) => <option key={id} value={id}>{label}{id !== 'sahiwal' ? ' · Coming soon' : ''}</option>)}
+                </select>
+              </label>
+              <form className="search-form" role="search" onSubmit={search}>
+                <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
+                <button type="submit" className="primary-button search-button"><MarketIcon name="search" /> Search</button>
+              </form>
+          </div>
+        </div>
+        <CategoryNav category={category} link={link} navigate={navigate} />
+      </div>}
+    </>
   );
 }
 
-function CategoryNav({ category, link, navigate }) {
+function CategoryNav({ category, link, navigate, compact = false }) {
   return (
-    <nav className="category-strip" aria-label="Rental categories">
+    <nav className={compact ? 'category-strip compact-categories' : 'category-strip'} aria-label="Rental categories">
       <div className="site-width category-links">
         <NavLink href={link({ category: null, listing: null, saved: null })} navigate={navigate} aria-current={!category ? 'page' : undefined}>All categories</NavLink>
         {categories.map(({ id, label }) => (
@@ -869,11 +899,10 @@ export function Marketplace() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header onSignOut={logout} city={city.id} query={query} saved={saved} link={link} navigate={navigate} onPost={showPosts}
+      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} saved={saved} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
         accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
       {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
-      {!profilePage && !aboutPage && !dashboardPage && <CategoryNav category={category?.id} link={link} navigate={navigate} />}
       {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
           dashboardPage ? <Suspense fallback={<ProfileSkeleton />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage logout={logout} signingOut={signingOut} key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
