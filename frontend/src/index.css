@@ -57,15 +57,15 @@
   --dialog-scrim: #0b0911b8;
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 10rem; }
 button, select { cursor: pointer; }
 button:disabled, input:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
-.site-width { width: min(calc(100% - var(--site-gutter) - var(--site-gutter)), 78rem); margin-inline: auto; }
+.site-width { width: min(calc(100% - var(--site-gutter) - var(--site-gutter)), 84rem); margin-inline: auto; }
 .muted { color: var(--muted); }
-.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 4; transform: translateY(-200%); background: var(--surface); padding: .65rem 1rem; }
+.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 6; transform: translateY(-200%); background: var(--surface); padding: .65rem 1rem; }
 .skip-link:focus { transform: translateY(0); }
-.site-header { background: var(--surface); }
+.site-header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 .topbar, .header-actions, .search-bar, .search-form, .city-selector { display: flex; align-items: center; }
 .topbar { justify-content: space-between; gap: 1rem; min-height: 4.25rem; }
 .brand { display: inline-flex; flex: none; align-items: center; min-height: 2.75rem; }
@@ -181,6 +181,19 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .favorite { position: absolute; z-index: 1; inset: .5rem .5rem auto auto; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: #fff; }
 .favorite .market-icon { width: 1.5rem; height: 1.5rem; stroke-width: 2; filter: drop-shadow(0 1px 2px #000e); }
 .favorite[aria-pressed='true'] { color: #e11d48; }
+.save-spinner {
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+.favorite .save-spinner { filter: drop-shadow(0 1px 2px #000e); }
+@media (prefers-reduced-motion: no-preference) {
+  .save-spinner { animation: save-turn .7s linear infinite; }
+}
+@keyframes save-turn { to { transform: rotate(1turn); } }
 .favorite-error { color: var(--error); padding-block: .75rem; }
 .detail-favorite { color: var(--error); }
 .detail-favorite:hover { background: var(--raised); }

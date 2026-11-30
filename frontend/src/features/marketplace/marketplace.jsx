@@ -181,7 +181,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignOut, onSignI
         </label>
         <form className="search-form" role="search" onSubmit={search}>
           <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
-          <button type="submit" className="primary-button search-button" aria-label="Search"><MarketIcon name="search" /> Search</button>
+          <button type="submit" className="primary-button search-button" aria-label="Search"><MarketIcon name="search" /></button>
         </form>
       </div>
     </header>
