@@ -644,18 +644,20 @@ export function Marketplace() {
     if (save) favorites.add(slug);
     else favorites.delete(slug);
   }
-  const myAds = uid && ownerAds?.uid === uid ? ownerAds.items : null;
+  const ownerUid = user?.uid;
+  const myAds = ownerUid && ownerAds?.uid === ownerUid ? ownerAds.items : null;
+  const ownershipReady = user ? Array.isArray(myAds) : ready;
   const ownedLocal = myAds ?? [];
-  const adsFailed = ownerAds?.uid === uid && !!ownerAds?.failed;
+  const adsFailed = ownerAds?.uid === ownerUid && !!ownerAds?.failed;
 
   function updateOwnAds(update) {
     setOwnerAds((previous) => ({
-      uid, items: update(previous?.uid === uid ? previous.items : null),
+      uid: ownerUid, items: update(previous?.uid === ownerUid ? previous.items : null),
     }));
   }
 
   function retryOwnAds() {
-    setOwnerAds((previous) => previous?.uid === uid ? { ...previous, failed: false } : previous);
+    setOwnerAds((previous) => previous?.uid === ownerUid ? { ...previous, failed: false } : previous);
     setAdsAttempt((attempt) => attempt + 1);
   }
 
@@ -800,21 +802,30 @@ export function Marketplace() {
     setModal((current) => current?.continuation === intent ? null : current);
   });
   useEffect(() => {
-    if (!uid || !saveIntent || handledSaveIntent.current === saveIntent) return;
+    if (!uid || !ownershipReady || !saveIntent || handledSaveIntent.current === saveIntent) return;
     handledSaveIntent.current = saveIntent;
     void resumeSave(saveIntent);
-  }, [uid, saveIntent]);
+  }, [uid, ownershipReady, saveIntent]);
 
   const all = [...(catalog.body?.items ?? []).filter((ad) => !ownedSlugs.has(ad.slug)), ...ownedLocal];
   const selected = slug && (ownedLocal.find((item) => item.slug === slug)
     ?? (detail.errorStatus === 404 ? null : detail.body?.item ?? catalog.body?.items.find((item) => item.slug === slug)));
-  const recordAnalytics = useAnalytics({ location, user, ready, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
+  const recordAnalytics = useAnalytics({ location, user, ready: ownershipReady, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
   const detailBackUrl = params.get('from') === 'profile' ? '/?profile=1' : link({ listing: null });
   const adActions = {
     availability: changeAvailability,
     edit: (item) => setModal({ name: 'edit-ad', item }),
     remove: (item) => setModal({ name: 'delete-ad', item }),
   };
+  function canSaveListing(item) {
+    return ownershipReady && !ownedSlugs.has(item.slug);
+  }
+
+  const ownershipRetry = adsFailed && !myAds && (
+    <div role="status" className="connection-note">
+      Could not load your ad controls. <button type="button" className="signin-link" onClick={retryOwnAds}>Try again</button>
+    </div>
+  );
   const loading = catalog.status === 'loading' && !catalog.body;
   const filtered = sortListings(all.filter((item) => (
     (!category || item.category === category.id)
@@ -879,8 +890,7 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined}
-          favorite={favorites.has(selected.slug)} onFavorite={ownedSlugs.has(selected.slug) ? undefined : toggleFavorite} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} /> : detail.status === 'loading' ? (
+        selected ? <><Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined} favorite={favorites.has(selected.slug)} onFavorite={canSaveListing(selected) ? toggleFavorite : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -903,6 +913,7 @@ export function Marketplace() {
               </div>
               <Filters key={`${unit}:${maxPrice}:${sort}`} units={unit} maxPrice={maxPrice} sort={sort} onApply={(changes) => navigate(link(changes))} />
             </div>
+            {ownershipRetry}
             {catalog.reconnecting && <p className="connection-note muted" role="status">Reconnecting to RentMall…</p>}
             {loading && <ListingSkeletons />}
             {catalog.status === 'error' && <div className="state-box" role="status">
@@ -920,7 +931,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={ready && (!user || !ownedSlugs.has(item.slug)) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={ownedSlugs.has(item.slug) ? undefined : toggleFavorite} />
+                    <ListingCard key={item.slug} item={item} record={canSaveListing(item) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} actions={ownedSlugs.has(item.slug) ? adActions : undefined} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
                   ))}
                 </div>
               </section>
@@ -967,14 +978,14 @@ export function Marketplace() {
         catalog.invalidate();
         setAdsAttempt((attempt) => attempt + 1);
       }} onView={(ad) => { setModal(null); navigate(link({ city: null, listing: ad.slug, saved: null, from: profilePage ? 'profile' : null })); }} />}
-      {uid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
+      {ownerUid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
         <PostRental key={modal.item.slug} user={user} listing={modal.item} ownerAds={myAds} onClose={() => setModal(null)} onUpdated={(item) => {
           updateOwnAds((ads) => ads?.map((ad) => ad.slug === item.slug ? { ...item, available: ad.available } : ad));
           setModal(null);
           catalog.invalidate();
         }} />
       )}
-      {uid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
+      {ownerUid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
         <DeleteAdDialog item={modal.item} user={user} onClose={() => setModal(null)} onDeleted={(item) => {
           updateOwnAds((ads) => ads?.filter((ad) => ad.slug !== item.slug));
           setModal(null);
