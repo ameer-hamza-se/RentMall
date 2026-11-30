@@ -114,7 +114,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .city-selector select { background: transparent; min-width: 0; width: 100%; padding: .5rem .5rem .5rem 0; font-weight: 600; }
 .city-selector:has(select:focus-visible) { background: var(--raised); }
 .city-pin { display: grid; place-items: center; color: var(--muted); flex: none; }
-.search-form { flex: 1; min-width: 0; padding: .1875rem; }
+.search-form { flex: 1; min-width: 0; gap: .25rem; padding: .1875rem; }
 .search-form input { flex: 1; min-width: 0; padding: .375rem .75rem; }
 .search-form input::placeholder { color: var(--muted); }
 .search-bar :is(input, select, button):focus-visible { outline: none; }
