@@ -524,16 +524,17 @@ function ProfilePage({ logout, signingOut, user, profile, onPhoto, ads, adsFaile
           </button>
           <div className="profile-details" id="profile-details" data-open={detailsOpen}>
             <div className="profile-identity">
-              <ProfileAvatar className="profile-details-avatar" photo={profile.photo} />
-              <div className="profile-identity-copy">
-                <h2>{profile.name}</h2>
-                <button className="profile-photo-button" type="button" onClick={() => photoInput.current?.click()} disabled={uploading || signingOut}>
-                  {uploading ? 'Saving photo…' : profile.photo ? 'Change photo' : 'Upload photo'}
+              <div className="profile-photo-wrap">
+                <ProfileAvatar className="profile-details-avatar" photo={profile.photo} />
+                <button className="profile-photo-button" type="button" aria-label="Change profile photo" title="Change profile photo"
+                  onClick={() => photoInput.current?.click()} disabled={uploading || signingOut}>
+                  <MarketIcon name="edit" />
                 </button>
               </div>
-              <button className="profile-edit" type="button" aria-label="Edit profile" title="Edit profile" disabled={uploading || signingOut} onClick={onEdit}>
-                <MarketIcon name="edit" />
-              </button>
+              <div className="profile-identity-copy">
+                <h2>{profile.name}</h2>
+                <button className="profile-edit" type="button" disabled={uploading || signingOut} onClick={onEdit}>Edit Profile</button>
+              </div>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={changePhoto} disabled={uploading || signingOut} hidden />
             </div>
             <p className="profile-photo-status" role="status">{notice}</p>
