@@ -9,7 +9,7 @@ const policies = [
   'List one item or place you own or have permission to rent. Choose the category that best fits it.',
   'Use a clear title, an accurate description, and photos you have permission to share. Describe any damage or restrictions.',
   'Show the full rental price for the selected rate unit. Disclose any deposit, extra fees, or return conditions before making an agreement.',
-  'Use your real account type and list only in Sahiwal during this demo. Do not post duplicate, misleading, stolen, illegal, or unsafe listings.',
+  'Use your real account type and list only in Sahiwal. Do not post duplicate, misleading, stolen, illegal, or unsafe listings.',
   'Keep private contact details, ID documents, and payment information out of public titles, descriptions, and photos.',
   'Review any rental terms with the owner before making a commitment.',
 ];

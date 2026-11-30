@@ -832,10 +832,12 @@ export function Marketplace() {
     void resumeSave(saveIntent);
   }, [uid, ownershipReady, saveIntent]);
 
-  const all = [...(catalog.body?.items ?? []).filter((ad) => !ownedSlugs.has(ad.slug)), ...ownedLocal];
-  const selected = slug && (ownedLocal.find((item) => item.slug === slug)
-    ?? (detail.errorStatus === 404 ? null : detail.body?.item ?? catalog.body?.items.find((item) => item.slug === slug)));
-  const recordAnalytics = useAnalytics({ location, user, ready: ownershipReady, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
+  const all = catalog.body?.items ?? [];
+  const selected = slug && detail.errorStatus !== 404 && (detail.body?.item
+    ?? all.find((item) => item.slug === slug)
+    ?? ownedLocal.find((item) => item.slug === slug));
+  const identityReady = !!user || ready;
+  const recordAnalytics = useAnalytics({ location, user, ready: identityReady, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
   const detailBackUrl = params.get('from') === 'profile' ? '/?profile=1' : link({ listing: null });
   const adActions = {
     availability: changeAvailability,
@@ -843,7 +845,7 @@ export function Marketplace() {
     remove: (item) => setModal({ name: 'delete-ad', item }),
   };
   function canSaveListing(item) {
-    return ownershipReady && !ownedSlugs.has(item.slug);
+    return ready && ownershipReady && !ownedSlugs.has(item.slug);
   }
 
   const ownershipRetry = adsFailed && !myAds && (
@@ -956,7 +958,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={canSaveListing(item) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
+                    <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
                   ))}
                 </div>
               </section>
@@ -1003,8 +1005,8 @@ export function Marketplace() {
         </Suspense>
       )}
       {uid && modal?.name === 'post' && <PostRental user={user} ownerUid={uid} ownerAds={myAds} onClose={() => setModal(null)} onPosted={(ad) => {
-          notify('Ad posted.');
-        updateOwnAds((existing) => [...(existing ?? []), ad]);
+        notify('Ad posted.');
+        updateOwnAds((existing) => existing && [...existing.filter((item) => item.slug !== ad.slug), ad]);
         catalog.invalidate();
         setAdsAttempt((attempt) => attempt + 1);
       }} onView={(ad) => { setModal(null); navigate(link({ city: null, listing: ad.slug, saved: null, from: profilePage ? 'profile' : null })); }} />}
