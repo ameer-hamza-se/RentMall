@@ -113,7 +113,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .category-links a:is(:hover, :focus-visible, [aria-current]) { color: var(--violet); }
 .category-links a:is(:hover, :focus-visible, [aria-current])::after { opacity: 1; }
 .marketplace { padding-block: 1.5rem 4rem; }
-.hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 19.5rem; border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; background: var(--raised); }
+.hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 19.5rem; border-radius: var(--card-radius); overflow: hidden; background: var(--raised); }
 .hero-copy { display: grid; align-content: center; justify-items: start; padding: clamp(1.25rem, 4vw, 3rem); }
 .hero-city { display: inline-flex; align-items: center; gap: .5rem; color: var(--secondary); font-size: .875rem; font-weight: 600; }
 .hero h1 { font-size: clamp(2.25rem, 4.5vw, 3.5rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.04; margin-top: .75rem; text-wrap: balance; }
@@ -148,15 +148,15 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .group-heading a:hover, .back-link:hover, .state-box a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .listing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .skeleton { background: var(--skeleton); }
-.skeleton-card { overflow: hidden; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); }
+.skeleton-card { overflow: hidden; border-radius: .85rem; background: var(--surface); }
 .skeleton-line { display: block; width: 82%; height: 1rem; border-radius: .3rem; }
 .skeleton-short { width: 40%; }
 .skeleton-caption { width: 62%; height: .85rem; }
 .skeleton-heading { height: 2.15rem; }
 .skeleton-count { width: 8rem; margin-block: .35rem .25rem; }
 
-.listing-card { position: relative; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--surface); transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out); }
-.listing-card:hover { border-color: var(--hover-line); background: var(--hover-surface); }
+.listing-card { position: relative; border-radius: var(--card-radius); background: var(--surface); transition: background-color .16s var(--ease-out); }
+.listing-card:hover { background: var(--hover-surface); }
 .card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--card-radius); }
 .card-link:focus-visible { outline: none; }
 .card-link:focus-visible::after { outline: 2px solid var(--violet); outline-offset: 2px; }
@@ -176,13 +176,13 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .detail-favorite { color: var(--error); }
 .detail-favorite:hover { background: var(--raised); }
 .detail-favorite { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-inline: .75rem; border-radius: var(--control-radius); font-size: .875rem; font-weight: 600; }
-.state-box, .detail-content { border: 1px solid var(--line); background: var(--surface); border-radius: var(--card-radius); padding: 1.25rem; }
+.state-box, .detail-content { background: var(--surface); border-radius: var(--card-radius); padding: 1.25rem; }
 .state-box :is(a, button) { margin-top: .7rem; }
 .unavailable { margin-block: 2rem; min-height: 48vh; display: grid; justify-items: start; align-content: center; gap: .75rem; }
 .eyebrow { color: var(--violet); font-weight: 600; }
 .detail-page { padding-block: 1.4rem 3rem; }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1rem, 2.5vw, 1.5rem); margin-top: 1rem; align-items: start; }
-.detail-image { overflow: hidden; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--raised); }
+.detail-image { overflow: hidden; border-radius: var(--card-radius); background: var(--raised); }
 .detail-image .listing-photo { aspect-ratio: 4 / 3; object-fit: contain; }
 .gallery-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .photo-caption { margin-top: .5rem; font-size: .88rem; }
@@ -339,7 +339,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 .profile-page { padding-block: clamp(1.25rem, 4vw, 3rem) 4rem; }
 .profile-page h1 { margin-block: .75rem 1.5rem; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -.03em; }
 .profile-layout { display: grid; grid-template-columns: minmax(15rem, 17.5rem) minmax(0, 1fr); align-items: start; gap: clamp(1rem, 3vw, 2rem); }
-.profile-sidebar { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); overflow: hidden; }
+.profile-sidebar { border-radius: 1rem; background: var(--surface); overflow: hidden; }
 .profile-details { display: grid; gap: 1rem; padding: 1.25rem; }
 .profile-identity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
 .profile-identity h2, .profile-details dd { overflow-wrap: anywhere; }
@@ -404,7 +404,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
   color: var(--secondary);
   transition: color .16s var(--ease-out), background-color .16s var(--ease-out);
 }
-.profile-edit { justify-content: center; width: 2.75rem; border: 1px solid var(--line); }
+.profile-edit { justify-content: center; width: 2.75rem; }
 .profile-actions { margin-block-start: -.5rem; }
 .profile-signout { width: 100%; padding-inline: .75rem; text-align: start; font-size: .875rem; }
 .profile-edit:hover:not(:disabled), .profile-signout:hover:not(:disabled) { background: var(--raised); color: var(--ink); }
@@ -442,32 +442,30 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
   color: var(--secondary);
-  transition: background-color .16s var(--ease-out), color .16s var(--ease-out), border-color .16s var(--ease-out);
+  transition: background-color .16s var(--ease-out), color .16s var(--ease-out);
 }
-.ad-icon:hover:not(:disabled) { background: var(--raised); color: var(--violet); border-color: var(--hover-line); }
+.ad-icon:hover:not(:disabled) { background: var(--raised); color: var(--violet); }
 .ad-icon .market-icon { width: 1rem; height: 1rem; }
 .ad-icon.delete-ad { color: var(--error); }
-.ad-icon.delete-ad:hover { color: var(--error); border-color: var(--error); }
-.availability-toggle { position: relative; z-index: 1; width: 1.75rem; height: 1.75rem; color: var(--violet); }
+.ad-icon.delete-ad:hover:not(:disabled) { color: var(--error); }
+.availability-toggle { position: relative; z-index: 1; width: 1.75rem; height: 1.75rem; background: var(--raised); color: var(--violet); }
 .availability-toggle .market-icon { width: .875rem; height: .875rem; transition: transform .25s var(--ease-out); }
 .availability[data-unavailable='true'] + .availability-toggle .market-icon { transform: rotate(180deg); }
 @media (prefers-reduced-motion: no-preference) {
   .availability-toggle[data-saving='true'] .market-icon { animation: availability-turn .65s linear infinite; }
   @keyframes availability-turn { to { transform: rotate(360deg); } }
 }
-.owner-ad-actions { display: flex; align-items: center; gap: .375rem; }
-.listing-card > .owner-ad-actions {
+.owner-ad-actions {
   position: absolute;
   z-index: 1;
-  inset: .45rem .45rem auto;
-  justify-content: space-between;
-  pointer-events: none;
+  inset: .45rem .45rem auto auto;
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
 }
-.listing-card > .owner-ad-actions button { pointer-events: auto; }
 .detail-listing-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
 .primary-button.delete-confirm { background: #a6243a; border-color: #a6243a; }
 .primary-button.delete-confirm:hover:not(:disabled) { background: #821a2c; border-color: #821a2c; }
@@ -523,7 +521,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 .about-page p { max-width: 60ch; margin-top: .65rem; color: var(--secondary); line-height: 1.65; }
 .about-team { padding-block: 1.4rem; border-top: 1px solid var(--line); }
 .about-team ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .65rem; margin-top: 1.1rem; }
-.about-team li { padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); font-weight: 600; }
+.about-team li { padding: .9rem 1rem; border-radius: var(--control-radius); background: var(--surface); font-weight: 600; }
 
 .contact-dialog { width: min(calc(100% - 1.5rem), 26rem); }
 .contact-dialog .dialog-header { padding: 1rem 1.25rem; }
@@ -531,7 +529,7 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 .contact-dialog .close-button { width: 2.75rem; height: 2.75rem; }
 .contact-body { display: grid; gap: 1rem; }
 .contact-state { min-height: 6rem; display: grid; align-content: center; justify-items: start; gap: .75rem; }
-.contact-owner { padding: 1rem; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--field); }
+.contact-owner { padding: 1rem; border-radius: var(--card-radius); background: var(--field); }
 .contact-identity { display: flex; align-items: center; gap: .75rem; }
 .contact-avatar {
   display: grid;

@@ -236,11 +236,11 @@ function Availability({ item, onChange }) {
 function OwnerAdActions({ item, actions }) {
   return (
     <div className="owner-ad-actions" role="group" aria-label={'Manage ' + item.title}>
-      <button type="button" className="ad-icon delete-ad" aria-label={'Delete ad: ' + item.title} title="Delete ad" onClick={() => actions.remove(item)}>
-        <MarketIcon name="trash" />
-      </button>
       <button type="button" className="ad-icon edit-ad" aria-label={'Edit ad: ' + item.title} title="Edit ad" onClick={() => actions.edit(item)}>
         <MarketIcon name="edit" />
+      </button>
+      <button type="button" className="ad-icon delete-ad" aria-label={'Delete ad: ' + item.title} title="Delete ad" onClick={() => actions.remove(item)}>
+        <MarketIcon name="trash" />
       </button>
     </div>
   );
@@ -410,7 +410,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onContact, actions, favorite, onFavorite, backUrl, navigate }) {
+function Detail({ item, onContact, favorite, onFavorite, backUrl, navigate }) {
   const [photo, setPhoto] = useState(0);
   const photoCount = item.photos?.length ?? item.imageCount ?? 0;
   const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
@@ -433,8 +433,7 @@ function Detail({ item, onContact, actions, favorite, onFavorite, backUrl, navig
           </div>
           <h1>{item.title}</h1>
           <div className="detail-listing-actions">
-            <Availability item={item} onChange={actions?.availability} />
-            {actions && <OwnerAdActions item={item} actions={actions} />}
+            <Availability item={item} />
             {onFavorite && <FavoriteButton item={item} saved={favorite} onToggle={onFavorite} showLabel />}
           </div>
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
@@ -890,7 +889,7 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <><Detail key={slug} item={selected} actions={ownedSlugs.has(selected.slug) ? adActions : undefined} favorite={favorites.has(selected.slug)} onFavorite={canSaveListing(selected) ? toggleFavorite : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
+        selected ? <><Detail key={slug} item={selected} favorite={favorites.has(selected.slug)} onFavorite={canSaveListing(selected) ? toggleFavorite : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -931,7 +930,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={canSaveListing(item) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} actions={ownedSlugs.has(item.slug) ? adActions : undefined} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
+                    <ListingCard key={item.slug} item={item} record={canSaveListing(item) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
                   ))}
                 </div>
               </section>
@@ -978,18 +977,17 @@ export function Marketplace() {
         catalog.invalidate();
         setAdsAttempt((attempt) => attempt + 1);
       }} onView={(ad) => { setModal(null); navigate(link({ city: null, listing: ad.slug, saved: null, from: profilePage ? 'profile' : null })); }} />}
-      {ownerUid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
+      {profilePage && ownerUid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
         <PostRental key={modal.item.slug} user={user} listing={modal.item} ownerAds={myAds} onClose={() => setModal(null)} onUpdated={(item) => {
           updateOwnAds((ads) => ads?.map((ad) => ad.slug === item.slug ? { ...item, available: ad.available } : ad));
           setModal(null);
           catalog.invalidate();
         }} />
       )}
-      {ownerUid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
+      {profilePage && ownerUid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
         <DeleteAdDialog item={modal.item} user={user} onClose={() => setModal(null)} onDeleted={(item) => {
           updateOwnAds((ads) => ads?.filter((ad) => ad.slug !== item.slug));
           setModal(null);
-          if (slug === item.slug) navigate(detailBackUrl);
           catalog.invalidate();
         }} />
       )}
