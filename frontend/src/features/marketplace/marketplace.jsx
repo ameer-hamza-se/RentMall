@@ -47,7 +47,7 @@ function readDarkMode() {
   }
 }
 
-function ProfileMenu({ user, photo, accountPending, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
+function ProfileMenu({ user, photo, accountPending, onSignOut, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
   const [open, setOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(readDarkMode);
   const menu = useRef(null);
@@ -123,6 +123,7 @@ function ProfileMenu({ user, photo, accountPending, onSignIn, onProfile, navigat
           setOpen(false);
           navigate(url);
         }}><MarketIcon name="info" />About us</NavLink>
+        {user && <button type="button" className="profile-menu-item menu-signout" onClick={() => { setOpen(false); onSignOut(); }}><MarketIcon name="logout" />Sign out</button>}
       </div>
     </div>
   );
@@ -147,7 +148,7 @@ function AboutPage({ navigate }) {
   );
 }
 
-function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
+function Header({ city, query, saved, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
@@ -168,7 +169,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignIn, onProfil
             <span className="post-label-full">Rent something out</span>
             <span className="post-label-short" aria-hidden="true">Post ad</span>
           </button>
-          <ProfileMenu user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+          <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
         </div>
       </div>
       <div className="site-width search-bar">
@@ -473,9 +474,9 @@ function ProfileSkeleton({ reconnecting }) {
   );
 }
 
-function ProfilePage({ user, profile, onPhoto, ads, adsFailed, retryAds, adActions, navigate, onEdit, onPost }) {
+function ProfilePage({ logout, signingOut, user, profile, onPhoto, ads, adsFailed, retryAds, adActions, navigate, onEdit, onPost }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
+
   const [uploading, setUploading] = useState(false);
   const photoInput = useRef(null);
   const [notice, setNotice] = useState('');
@@ -510,18 +511,7 @@ function ProfilePage({ user, profile, onPhoto, ads, adsFailed, retryAds, adActio
     }
   }
 
-  async function logout() {
-    setSigningOut(true);
-    setError('');
-    try {
-      const { logoutAccount } = await import('../account/account-api.js');
-      await logoutAccount();
-      navigate('/');
-    } catch {
-      setError('Could not sign out. Try again.');
-      setSigningOut(false);
-    }
-  }
+
 
   return (
     <main className="site-width profile-page" id="main-content">
@@ -592,6 +582,37 @@ function ProfilePage({ user, profile, onPhoto, ads, adsFailed, retryAds, adActio
 }
 
 export function Marketplace() {
+  const [signingOut, setSigningOut] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastNode = useRef(null);
+  const previousUid = useRef(undefined);
+
+  function notify(message) {
+    setToast({ message });
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    toastNode.current?.showPopover?.();
+    const timer = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  async function logout() {
+    if (signingOut || !window.confirm('Sign out of RentMall?')) return;
+    setSigningOut(true);
+    try {
+      const { logoutAccount } = await import('../account/account-api.js');
+      await logoutAccount();
+      navigate('/');
+      notify('Signed out of RentMall.');
+    } catch {
+      notify('Could not sign out. Try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const [location, setLocation] = useState(window.location.search);
   const [ownerAds, setOwnerAds] = useState(null);
   const [adsAttempt, setAdsAttempt] = useState(0);
@@ -610,6 +631,8 @@ export function Marketplace() {
     import('../account/account-api.js').then(({ watchAccount, requestProfile }) => {
       let generation = 0;
       if (active) unsubscribe = watchAccount(async (user) => {
+        if (previousUid.current !== undefined && user && previousUid.current !== user.uid) notify('Signed in to RentMall.');
+        previousUid.current = user?.uid ?? null;
         const current = ++generation;
         profileRequest?.abort();
         setSession({ ready: !user, user });
@@ -662,6 +685,7 @@ export function Marketplace() {
 
   async function changeAvailability(item, available) {
     await editAvailability(user, item.slug, available);
+    notify(available ? 'Ad marked available.' : 'Ad marked unavailable.');
     catalog.invalidate();
     updateOwnAds((ads) => ads?.map((ad) => ad.slug === item.slug ? { ...ad, available } : ad));
   }
@@ -759,6 +783,7 @@ export function Marketplace() {
           if (sent === write.desired) throw error;
         }
       } while (sent !== write.desired);
+      notify(sent ? 'Added to saved rentals.' : 'Removed from saved rentals.');
     } catch {
       setFavoriteError({ uid, message: 'Could not update your saved rentals. Try again.' });
     } finally {
@@ -841,14 +866,14 @@ export function Marketplace() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header city={city.id} query={query} saved={saved} link={link} navigate={navigate} onPost={showPosts}
+      <Header onSignOut={logout} city={city.id} query={query} saved={saved} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
         accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
       {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
       {!profilePage && !aboutPage && !dashboardPage && <CategoryNav category={category?.id} link={link} navigate={navigate} />}
       {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
-          dashboardPage ? <Suspense fallback={<ProfileSkeleton />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
+          dashboardPage ? <Suspense fallback={<ProfileSkeleton />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage logout={logout} signingOut={signingOut} key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
             setSession((previous) => previous.user?.uid === uid ? { ...previous, profile: { ...previous.profile, photo } } : previous);
           }} ads={myAds} adsFailed={adsFailed} retryAds={retryOwnAds} adActions={adActions} navigate={navigate} onEdit={() => setModal({ name: 'account', editing: true })} onPost={showPosts} />
         ) : (
@@ -938,6 +963,10 @@ export function Marketplace() {
           </section>
         </main>
       )}
+      {toast && <div className="action-toast" ref={toastNode} popover="manual">
+        <span aria-hidden="true">●</span><span role="status">{toast.message}</span>
+        <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button>
+      </div>}
       <footer className="site-footer"><div className="site-width"><BrandLogo /><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
       {modal?.name === 'account' && (!saveIntent || (ready && !uid)) && (
         <Suspense fallback={<span className="sr-only" role="status">Loading account options…</span>}>
@@ -973,12 +1002,14 @@ export function Marketplace() {
         </Suspense>
       )}
       {uid && modal?.name === 'post' && <PostRental user={user} ownerUid={uid} ownerAds={myAds} onClose={() => setModal(null)} onPosted={(ad) => {
+          notify('Ad posted.');
         updateOwnAds((existing) => [...(existing ?? []), ad]);
         catalog.invalidate();
         setAdsAttempt((attempt) => attempt + 1);
       }} onView={(ad) => { setModal(null); navigate(link({ city: null, listing: ad.slug, saved: null, from: profilePage ? 'profile' : null })); }} />}
       {profilePage && ownerUid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
         <PostRental key={modal.item.slug} user={user} listing={modal.item} ownerAds={myAds} onClose={() => setModal(null)} onUpdated={(item) => {
+          notify('Ad updated.');
           updateOwnAds((ads) => ads?.map((ad) => ad.slug === item.slug ? { ...item, available: ad.available } : ad));
           setModal(null);
           catalog.invalidate();
@@ -986,6 +1017,7 @@ export function Marketplace() {
       )}
       {profilePage && ownerUid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
         <DeleteAdDialog item={modal.item} user={user} onClose={() => setModal(null)} onDeleted={(item) => {
+          notify('Ad deleted.');
           updateOwnAds((ads) => ads?.filter((ad) => ad.slug !== item.slug));
           setModal(null);
           catalog.invalidate();
