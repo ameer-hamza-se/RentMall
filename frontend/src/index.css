@@ -78,7 +78,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 @media (hover: hover) {
   .profile-button:hover .profile-avatar {
     background: linear-gradient(var(--surface), var(--surface)) padding-box,
-      conic-gradient(#8767ac, #5f9688, #c9956d, #8767ac) border-box;
+      conic-gradient(#ff0000, #ff9f9f, #b50000, #ffe0e0) border-box;
   }
 }
 .guest-account { display: flex; align-items: center; gap: .125rem; }
