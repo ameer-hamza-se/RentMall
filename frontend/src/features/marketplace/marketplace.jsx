@@ -314,8 +314,8 @@ function Hero() {
     <section className="hero">
       <div className="hero-copy">
         <span className="hero-city"><MarketIcon name="pin" /> Sahiwal, Punjab</span>
-        <h1>Rent from local owners</h1>
-        <p>Find a car for the day, a room for the month, or tools for your next job.</p>
+        <h1>Rent in Sahiwal</h1>
+        <p>Find cars, rooms and tools from local owners.</p>
         <a href="#categories" className="hero-button">Explore rentals</a>
       </div>
       <figure className="hero-photo">
@@ -965,7 +965,7 @@ export function Marketplace() {
         </main>
       )}
       {toast && <div className="action-toast" ref={toastNode} popover="manual">
-        <span aria-hidden="true">●</span><span role="status">{toast.message}</span>
+        <span className="action-toast-marker" aria-hidden="true">●</span><span role="status">{toast.message}</span>
         <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button>
       </div>}
       <footer className="site-footer"><div className="site-width"><BrandLogo /><span>Sahiwal · Lahore and Faisalabad coming soon</span></div></footer>
