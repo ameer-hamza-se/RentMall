@@ -153,7 +153,8 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, an
     }).select('ownerUid ownerType -_id').lean();
     if (!listing) return response.status(404).json({ error: 'This ad is unavailable.' });
 
-    const owner = listing.ownerUid === request.identity.uid ? viewer : await profiles.find(listing.ownerUid);
+    if (listing.ownerUid === request.identity.uid) return response.status(403).json({ error: 'This is your own ad.' });
+    const owner = await profiles.find(listing.ownerUid);
     const name = (listing.ownerType === 'business' && owner?.businessName) || owner?.name;
     const createdAt = owner?.createdAt ? new Date(owner.createdAt) : null;
     const activeAds = await Listing.countDocuments({ ...publishedSahiwal, ownerUid: listing.ownerUid });

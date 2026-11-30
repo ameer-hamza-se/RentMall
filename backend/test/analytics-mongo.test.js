@@ -32,6 +32,7 @@ test('MongoDB analytics are atomic, isolated by owner, and obey a rolling five-m
     assert.equal(await store.record({ ...event, uid: 'owner', actor: 'user:owner' }, start), false);
     assert.equal(await store.record({ ...event, slug: 'draft-ad' }, start), false);
     assert.equal(await store.record({ ...event, slug: 'missing-ad' }, start), false);
+    assert.equal(await store.record({ ...event, kind: 'impression', uid: 'owner', actor: 'user:owner' }, start), false);
     const guests = { ...event, kind: 'impression', actor: 'guest:one', uid: undefined };
     assert.equal(await store.record(guests, start), true);
     assert.equal(await store.record(guests, start), false, 'same page visit deduplicates');

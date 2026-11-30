@@ -181,7 +181,7 @@ function Header({ city, query, saved, link, navigate, onPost, onSignOut, onSignI
         </label>
         <form className="search-form" role="search" onSubmit={search}>
           <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
-          <button type="submit" className="primary-button search-button" aria-label="Search"><MarketIcon name="search" /></button>
+          <button type="submit" className="primary-button search-button" aria-label="Search"><MarketIcon name="search" /> Search</button>
         </form>
       </div>
     </header>
@@ -278,18 +278,18 @@ function DeleteAdDialog({ item, user, onClose, onDeleted }) {
   );
 }
 
-function FavoriteButton({ item, saved, onToggle, showLabel = false }) {
+function FavoriteButton({ item, saved, pending, onToggle, showLabel = false }) {
   return (
     <button type="button" className={showLabel ? 'detail-favorite' : 'favorite'}
       aria-label={(saved ? 'Remove from' : 'Add to') + ' saved rentals: ' + item.title}
-      aria-pressed={saved} onClick={() => onToggle(item.slug)}>
-      <MarketIcon name="heart" filled={saved} />
+      aria-busy={!!pending} aria-pressed={saved} onClick={() => onToggle(item.slug)}>
+      {pending ? <span className="save-spinner" aria-hidden="true" /> : <MarketIcon name="heart" filled={saved} />}
       {showLabel && <span>{saved ? 'Saved' : 'Save ad'}</span>}
     </button>
   );
 }
 
-function ListingCard({ item, href, navigate, favorite, onFavorite, actions, record }) {
+function ListingCard({ item, href, navigate, favorite, pending, onFavorite, actions, record }) {
   const card = useImpression(item.slug, record);
   return (
     <article className="listing-card" ref={card}>
@@ -304,7 +304,7 @@ function ListingCard({ item, href, navigate, favorite, onFavorite, actions, reco
         </p>
       </div>
       {actions && <OwnerAdActions item={item} actions={actions} />}
-      {onFavorite && <FavoriteButton item={item} saved={favorite} onToggle={onFavorite} />}
+      {onFavorite && <FavoriteButton item={item} saved={favorite} pending={pending} onToggle={onFavorite} />}
     </article>
   );
 }
@@ -411,7 +411,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onContact, favorite, onFavorite, backUrl, navigate }) {
+function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
   const [photo, setPhoto] = useState(0);
   const photoCount = item.photos?.length ?? item.imageCount ?? 0;
   const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
@@ -435,11 +435,11 @@ function Detail({ item, onContact, favorite, onFavorite, backUrl, navigate }) {
           <h1>{item.title}</h1>
           <div className="detail-listing-actions">
             <Availability item={item} />
-            {onFavorite && <FavoriteButton item={item} saved={favorite} onToggle={onFavorite} showLabel />}
+            {onFavorite && <FavoriteButton item={item} saved={favorite} pending={pending} onToggle={onFavorite} showLabel />}
           </div>
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
           <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
-          <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onContact}>Contact owner</button>
+          {onContact && <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onContact}>Contact owner</button>}
           <h2>Description</h2>
           <p className="listing-description">{item.summary}</p>
           <h2>Safety measures</h2>
@@ -717,7 +717,7 @@ export function Marketplace() {
   }
 
   function contactOwner(item) {
-    if (item.available === false) return;
+    if (item.available === false || !canInteractWithListing(item)) return;
     setModal(uid
       ? { name: 'contact', slug: item.slug }
       : { name: 'account', continuation: { name: 'contact', slug: item.slug, label: 'Continue to contact owner' } });
@@ -844,7 +844,7 @@ export function Marketplace() {
     edit: (item) => setModal({ name: 'edit-ad', item }),
     remove: (item) => setModal({ name: 'delete-ad', item }),
   };
-  function canSaveListing(item) {
+  function canInteractWithListing(item) {
     return ready && ownershipReady && !ownedSlugs.has(item.slug);
   }
 
@@ -917,7 +917,7 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <><Detail key={slug} item={selected} favorite={favorites.has(selected.slug)} onFavorite={canSaveListing(selected) ? toggleFavorite : undefined} onContact={() => contactOwner(selected)} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
+        selected ? <><Detail key={slug} item={selected} pending={favoriteChanges.get(uid)?.has(selected.slug)} favorite={favorites.has(selected.slug)} onFavorite={canInteractWithListing(selected) ? toggleFavorite : undefined} onContact={canInteractWithListing(selected) ? () => contactOwner(selected) : undefined} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -958,7 +958,7 @@ export function Marketplace() {
                 </div>}
                 <div className="listing-grid">
                   {(home ? group.items.slice(0, 4) : group.items).map((item) => (
-                    <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} favorite={favorites.has(item.slug)} onFavorite={canSaveListing(item) ? toggleFavorite : undefined} />
+                    <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} pending={favoriteChanges.get(uid)?.has(item.slug)} favorite={favorites.has(item.slug)} onFavorite={canInteractWithListing(item) ? toggleFavorite : undefined} />
                   ))}
                 </div>
               </section>
