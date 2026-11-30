@@ -112,14 +112,15 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .city-selector, .search-form { border: 0; border-radius: var(--control-radius); min-height: 2.625rem; background: var(--surface); }
 .city-selector { position: relative; flex: 0 0 14rem; min-width: 0; gap: .5rem; padding-inline: .75rem .25rem; }
 .city-selector select { background: transparent; min-width: 0; width: 100%; padding: .5rem .5rem .5rem 0; font-weight: 600; }
-.city-selector select:focus-visible { outline: none; }
-.city-selector:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.city-selector:has(select:focus-visible) { background: var(--raised); }
 .city-pin { display: grid; place-items: center; color: var(--muted); flex: none; }
-.search-form { flex: 1; min-width: 0; padding: .1875rem; border-inline-start: 1px solid var(--line); border-start-start-radius: 0; border-end-start-radius: 0; }
+.search-form { flex: 1; min-width: 0; padding: .1875rem; }
 .search-form input { flex: 1; min-width: 0; padding: .375rem .75rem; }
 .search-form input::placeholder { color: var(--muted); }
-.search-form input:focus-visible { outline: none; background: var(--field); text-decoration: none; box-shadow: inset 0 -1px var(--violet); }
+.search-bar :is(input, select, button):focus-visible { outline: none; }
+.search-form input:focus-visible { background: var(--raised); }
 .search-button { width: 7.25rem; min-height: 2.375rem; padding: 0; }
+.search-button:focus-visible { background: var(--action-hover); }
 .category-strip { border-block: 1px solid var(--line); background: var(--surface); }
 .category-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: center; }
 .category-links a { position: relative; display: block; padding: .75rem 0; font-size: .9375rem; font-weight: 600; color: var(--secondary); transition: color .16s var(--ease-out); }
@@ -338,7 +339,6 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 37rem) {
   .search-bar { display: grid; }
-  .search-form { border-inline-start: 0; border-top: 1px solid var(--line); }
   .search-button { width: 5.75rem; }
   .header-actions { gap: .5rem; }
   .results-toolbar { align-items: stretch; flex-direction: column; }
