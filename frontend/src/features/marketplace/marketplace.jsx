@@ -430,9 +430,9 @@ function Hero({ listings, link, navigate, onPost }) {
 
 function RentalGuide({ onPost }) {
   const steps = [
-    { icon: 'search', title: 'Find & contact the owner', detail: 'Browse listings by category, then sign in to call or message the owner on WhatsApp.' },
-    { icon: 'pin', title: 'Arrange pickup', detail: 'Agree on a busy public meetup and check the item in person before paying.' },
-    { icon: 'refresh', title: 'Return the item', detail: 'Follow the pickup and return terms you agreed with the owner.' },
+    { icon: 'search', title: 'Contact the owner', detail: 'Find a rental, then sign in to call or WhatsApp the owner.' },
+    { icon: 'pin', title: 'Check before paying', detail: 'Meet in public and inspect the item before paying.' },
+    { icon: 'refresh', title: 'Return the item', detail: 'Agree on a return time and place with the owner.' },
   ];
   return (
     <>

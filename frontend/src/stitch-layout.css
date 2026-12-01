@@ -67,7 +67,7 @@
   .category-tile { border-radius: 1rem; }
   .category-title { padding: .75rem; font-size: .875rem; }
   .category-title small { font-size: .75rem; }
-  .list-invite { padding: 3rem; background: linear-gradient(90deg, #2a1447, #442375, #5b329c); }
+  .list-invite { padding: 3rem; }
   .invite-copy { max-width: 42rem; }
   .invite-copy h2 { max-width: none; font-size: 2.25rem; line-height: 1.12; letter-spacing: -.025em; }
   .invite-copy p { max-width: none; line-height: 1.625; }
@@ -88,7 +88,7 @@
 @media (37rem < width < 64rem) { .home-quick-search { display: none; } }
 
 @media (max-width: 37rem) {
-  :root { --site-gutter: .875rem; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  :root { --site-gutter: .875rem; }
   :root:not([data-theme='dark']) { --page: #f8fafc; --ink: #0f172a; --line: #e2e8f0; }
   #root { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .site-width { width: min(calc(100% - 1.75rem), calc(390px - 1.75rem)); }
@@ -115,7 +115,7 @@
   .category-filters { display: none; }
 
   .marketplace { padding-block: .875rem 1.25rem; }
-  .hero { min-height: 175px; border-radius: 1rem; box-shadow: 0 8px 30px #2b1a471f; }
+  .hero { min-height: 175px; border-radius: 1rem; box-shadow: 0 4px 12px #00000012; }
   .hero-copy { width: 100%; padding: 2.5rem 1rem 1rem; align-content: end; }
   .hero h1 { margin-top: 0; font-size: 1.25rem; letter-spacing: -.025em; }
   .hero h1 span { color: inherit; }
@@ -148,7 +148,7 @@
   .category-tile[data-category='events'] { order: -1; }
   .category-media { border-radius: .75rem; overflow: hidden; }
   .category-media img { height: auto; aspect-ratio: 1; }
-  .category-count { inset: auto .25rem .25rem auto; padding: .125rem .25rem; font-size: .5625rem; }
+  .category-count { inset: auto .25rem .25rem auto; padding: .125rem .25rem; font-size: .6875rem; }
   .category-title { gap: .125rem; padding: .375rem 0 0; font-size: .6875rem; }
   .category-title small { display: none; }
 
@@ -163,31 +163,31 @@
   .results-toolbar .filters :is(input,select) { font-size: .6875rem; }
   .results-toolbar .filters input { width: 3.25rem; }
   .marketplace .listing-grid { gap: .625rem; }
-  .marketplace .listing-card { box-shadow: 0 2px 14px #0f172a0d; }
+  .marketplace .listing-card { box-shadow: 0 1px 3px #0000000b; }
   .marketplace .listing-card > .listing-photo, .marketplace .skeleton-card > .listing-photo { height: auto; aspect-ratio: 4 / 3; }
   .marketplace .listing-card .card-info { position: relative; padding: .625rem; }
   .marketplace .card-info .availability-row { position: absolute; inset: auto auto calc(100% + .5rem) .5rem; margin: 0; pointer-events: none; }
-  .marketplace .card-info .availability { padding: .125rem .375rem; border-radius: 1rem; background: #087456; color: white; font-size: .5625rem; }
+  .marketplace .card-info .availability { padding: .125rem .375rem; border-radius: 1rem; background: #087456; color: white; font-size: .6875rem; }
   .marketplace .card-info .availability[data-unavailable='true'] { background: #494a54; }
   .marketplace .card-info .availability::before { width: .375rem; height: .375rem; background: white; }
   .mobile-card-category { display: inline-flex; align-self: start; margin-bottom: .25rem; padding: .125rem .375rem; border-radius: .25rem; background: #f0ebf8; color: #523682; font-size: .625rem; font-weight: 600; }
   .marketplace .card-info h3 { font-size: .75rem; line-height: 1rem; }
   .marketplace .price strong { color: var(--ink); font-size: .875rem; }
-  .marketplace .price span, .marketplace .card-location { font-size: .625rem; }
+  .marketplace .price span, .marketplace .card-location { font-size: .6875rem; }
   .marketplace .card-location { margin-top: .25rem; padding-top: .25rem; }
   .marketplace .card-location .market-icon { width: .625rem; height: .625rem; }
   .marketplace .favorite { inset: .5rem .5rem auto auto; width: 1.75rem; height: 1.75rem; }
   .marketplace .favorite .market-icon { width: .875rem; height: .875rem; }
 
   .rental-guide { margin-top: 1.25rem; padding: 1rem; border-radius: 1rem; text-align: start; }
-  .rental-guide h2 { text-transform: uppercase; font-size: .75rem; letter-spacing: .05em; }
+  .rental-guide h2 { font-size: .8125rem; letter-spacing: 0; }
   .rental-guide > p { font-size: .6875rem; margin-top: .25rem; }
   .rental-guide :is(.section-kicker,.guide-icon,.desktop-step-label) { display: none; }
   .rental-guide-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .75rem; }
   .rental-guide-steps li { gap: .25rem; padding: .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--hover-surface); text-align: center; }
   .rental-guide-steps .guide-step { display: grid; place-items: center; width: 2rem; height: 2rem; }
   .rental-guide-steps h3 { font-size: .6875rem; }
-  .rental-guide-steps p { font-size: .5625rem; }
+  .rental-guide-steps p { font-size: .6875rem; line-height: 1.45; }
   .mobile-local-note { display: grid; gap: .375rem; margin-top: 1.25rem; padding: .875rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); text-align: center; }
   .mobile-local-note h2 { font-size: .75rem; }
   .mobile-local-note :is(p,span) { color: var(--muted); font-size: .625rem; }
@@ -197,7 +197,7 @@
   .mobile-navigation-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; max-width: 390px; margin-inline: auto; }
   .mobile-navigation-row > :is(a,button) { position: relative; display: grid; justify-items: center; gap: .125rem; color: var(--muted); font-size: .625rem; font-weight: 600; }
   .mobile-navigation-row > :is(a,button):is(:hover,[aria-current]), .mobile-navigation-row > .mobile-post { color: var(--violet); }
-  .mobile-navigation-row .mobile-post > span { display: grid; place-items: center; margin-top: -1rem; width: 3rem; height: 3rem; border: 2px solid var(--surface); border-radius: 50%; background: linear-gradient(35deg, #3f2768, #6745a3); color: white; }
+  .mobile-navigation-row .mobile-post > span { display: grid; place-items: center; margin-top: -1rem; width: 3rem; height: 3rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--brand-header); color: white; }
   .mobile-saved-dot { position: absolute; inset: 0 calc(50% - .75rem) auto auto; width: .375rem; height: .375rem; border-radius: 50%; background: var(--error); }
   .action-toast { inset-block-end: calc(4.25rem + env(safe-area-inset-bottom)); }
 }

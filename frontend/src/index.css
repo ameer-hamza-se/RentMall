@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   background: var(--page);
   color-scheme: light;
@@ -21,7 +21,6 @@
   --availability: #1a684f;
   --availability-dot: #278165;
   --skeleton: #e9e6e8;
-  --shimmer: #fff8;
   --dialog-scrim: #241f2873;
   --ink: #181529;
   --secondary: #49434e;
@@ -57,7 +56,6 @@
   --availability: #85d8b7;
   --availability-dot: #67cba3;
   --skeleton: #38343a;
-  --shimmer: #ffffff14;
   --dialog-scrim: #0b0911b8;
 }
 
@@ -77,7 +75,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 :root[data-theme='dark'] .brand-logo { filter: invert(1) hue-rotate(180deg); }
 .storefront-brand { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; font-size: 1.5rem; font-weight: 800; letter-spacing: -.055em; }
 .site-header .storefront-brand { color: white; }
-.storefront-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: linear-gradient(35deg, #7543e6, #a47af9); color: white; font-size: 1.2rem; }
+.storefront-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: #6847a0; color: white; font-size: 1.2rem; }
 .storefront-dot { margin-inline-start: .125rem; color: var(--brand-gold); }
 .site-header :is(.saved-link, .header-signin, .profile-button .profile-chevron, .profile-button[aria-expanded='true'] .profile-chevron) { color: white; }
 .topbar :focus-visible { outline-color: var(--brand-tint); }
@@ -155,7 +153,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .marketplace { padding-block: 1.5rem 4rem; }
 .hero { position: relative; isolation: isolate; display: grid; min-height: 24rem; border-radius: 1.5rem; overflow: hidden; background: var(--brand-hero); color: white; box-shadow: 0 12px 24px #17102322; }
 .hero-copy { position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; width: min(100%, 62rem); padding: clamp(1.25rem, 4vw, 3.75rem); }
-.hero-city { display: inline-flex; align-items: center; gap: .5rem; color: white; background: #ffffff1c; border: 1px solid #ffffff3d; border-radius: 1.25rem; padding: .375rem .75rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.hero-city { display: inline-flex; align-items: center; gap: .5rem; color: white; background: #ffffff1c; border: 1px solid #ffffff3d; border-radius: 1.25rem; padding: .375rem .75rem; font-size: .75rem; font-weight: 600; }
 .hero-city .market-icon, .hero h1 span { color: var(--brand-gold); }
 .hero h1 { font-size: clamp(2.25rem, 4.4vw, 3.6rem); font-weight: 800; letter-spacing: -.055em; line-height: 1.08; margin-top: .875rem; }
 .hero p { color: white; max-width: 58ch; margin-block: .75rem 1.5rem; line-height: 1.55; }
@@ -164,7 +162,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
   align-items: center; width: min(100%, 48rem); padding: .5rem;
   background: var(--surface); color: var(--ink); border-radius: 1rem;
 }
-.hero-search label { display: grid; gap: .125rem; min-width: 0; padding: .375rem .75rem; color: var(--muted); font-size: .6875rem; font-weight: 700; text-transform: uppercase; }
+.hero-search label { display: grid; gap: .125rem; min-width: 0; padding: .375rem .75rem; color: var(--muted); font-size: .6875rem; font-weight: 600; }
 .hero-search label + label { border-inline-start: 1px solid var(--line); }
 .hero-search select { width: 100%; padding-block: .25rem; padding-inline-end: .25rem; font-size: .875rem; color: var(--ink); }
 .hero-search .primary-button { min-height: 2.75rem; border-radius: .75rem; white-space: nowrap; padding-inline: .75rem; }
@@ -280,7 +278,7 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .footer-layout { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 2rem; padding-block: 3rem; font-size: .8125rem; }
 .footer-brand .storefront-brand { color: var(--violet); }
 .footer-brand .storefront-mark { background: var(--brand-header); border-radius: .5rem; }
-.site-footer h2 { color: var(--ink); font-size: .8125rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; margin-bottom: .75rem; }
+.site-footer h2 { color: var(--ink); font-size: .8125rem; font-weight: 700; letter-spacing: 0; margin-bottom: .75rem; }
 .site-footer p { max-width: 36ch; margin-top: .875rem; line-height: 1.65; }
 .footer-links { display: grid; gap: .5rem; }
 .footer-links a:hover { text-decoration: underline; }
@@ -290,7 +288,7 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding-block: 1.5rem; border-top: 1px solid var(--line); font-size: .8125rem; }
 .rental-guide, .list-invite { margin-top: 2.5rem; border-radius: 1.5rem; padding: clamp(1.25rem, 4vw, 3rem); }
 .rental-guide { background: var(--surface); border: 1px solid var(--line); text-align: center; }
-.section-kicker { display: block; color: var(--violet); font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; margin-bottom: .5rem; }
+.section-kicker { display: block; color: var(--violet); font-size: .75rem; font-weight: 600; margin-bottom: .5rem; }
 .rental-guide > p { margin-top: .5rem; font-size: .875rem; }
 .rental-guide-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2.5rem; }
 .rental-guide-steps li { display: grid; justify-items: center; align-content: start; gap: .5rem; }
@@ -308,7 +306,7 @@ h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 600; letter-spacing:
 .rental-highlights p { color: var(--muted); font-size: .75rem; }
 .rental-safety-tips { margin-top: 2.5rem; }
 .rental-safety-tips li { align-items: start; padding: 1.25rem; }
-.list-invite { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(105deg, #2a1447, #5b329c); color: white; box-shadow: 0 12px 24px #17102322; }
+.list-invite { position: relative; isolation: isolate; overflow: hidden; background: var(--brand-header); color: white; box-shadow: 0 4px 12px #00000012; }
 .invite-copy { max-width: 50rem; }
 .invite-copy h2 { max-width: 23ch; margin-top: 1rem; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 800; letter-spacing: -.045em; }
 .invite-copy p { max-width: 56ch; margin-block: 1rem 1.5rem; color: var(--brand-tint); }
@@ -567,18 +565,6 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
 }
 .profile-signout:hover:not(:disabled) { background: var(--raised); }
 .profile-avatar-skeleton { width: 2.75rem; height: 2.75rem; border-radius: 50%; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton {
-    background-image: linear-gradient(100deg, transparent 32%, var(--shimmer) 50%, transparent 68%);
-    background-size: 220% 100%;
-    animation: skeleton-shimmer 1.4s ease-in-out infinite;
-  }
-  @keyframes skeleton-shimmer {
-    from { background-position: 100% 0; }
-    to { background-position: -100% 0; }
-  }
-}
 
 .availability {
   display: inline-flex;
