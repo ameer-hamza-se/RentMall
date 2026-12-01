@@ -1,6 +1,9 @@
 export function MarketIcon({ name, filled = false }) {
   const paths = {
+    arrow: 'M4 12h15m-6-6 6 6-6 6',
+    savings: 'M4 12a7 7 0 0 1 7-6h4l3-2v4l2 2h2v6l-3 1-1 4h-3l-1-3H9l-1 3H5l-1-4a6 6 0 0 1-2-5m10-3h3m2 3h.01',
     grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    filter: 'M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-5 1v4',
     car: 'M5 17v3m14-3v3M3 17v-5l2-2 2-5h10l2 5 2 2v5H3Zm2-7h14M7 14h1m8 0h1',
     sport: 'M4 4h16v16H4zM12 4v16M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z',
     room: 'M3 18v3m18-3v3M3 12V5h18v7M3 18v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3Zm4-6V9h10v3',

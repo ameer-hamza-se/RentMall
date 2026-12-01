@@ -1,4 +1,3 @@
-import { BrandLogo } from '../../components/brand-logo.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
@@ -55,7 +54,7 @@ function readDarkMode() {
   }
 }
 
-function ProfileMenu({ user, photo, accountPending, onSignOut, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
+function ProfileMenu({ user, photo, profileName, accountPending, onSignOut, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
   const [open, setOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(readDarkMode);
   const menu = useRef(null);
@@ -103,9 +102,10 @@ function ProfileMenu({ user, photo, accountPending, onSignOut, onSignIn, onProfi
       {accountPending ? (
         <span className="header-account-placeholder" aria-hidden="true" />
       ) : user ? (
-        <button ref={trigger} type="button" className="profile-button" aria-label="Profile menu"
+        <button ref={trigger} type="button" className="profile-button account-pill" aria-label="Profile menu"
           aria-expanded={open} aria-controls="profile-options" onClick={() => setOpen(!open)}>
           <ProfileAvatar className="profile-avatar" photo={photo} />
+          <span className="account-name">{profileName || 'Profile'}</span>
           <span className="profile-chevron"><MarketIcon name="chevron" /></span>
         </button>
       ) : (
@@ -156,89 +156,92 @@ function AboutPage({ navigate }) {
   );
 }
 
-function Header({ city, query, category, showSearch, saved, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, aboutPage, profilePage, dashboardPage }) {
-  const header = useRef(null);
-  const browsingTools = useRef(null);
+function StorefrontBrand() {
+  return <span className="storefront-brand"><span className="storefront-mark" aria-hidden="true">R</span><span>RentMall<span className="storefront-dot" aria-hidden="true">.</span></span></span>;
+}
+
+function Header({ city, query, category, showSearch, showNarrowSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
   const [scrolled, setScrolled] = useState(false);
 
   useLayoutEffect(() => {
     if (!showSearch) return;
     function update() {
-      setScrolled(browsingTools.current.getBoundingClientRect().bottom <= header.current.getBoundingClientRect().bottom);
+      setScrolled(window.scrollY > 96);
     }
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(header.current);
-    observer.observe(browsingTools.current);
     window.addEventListener('scroll', update, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', update);
-    };
+    return () => window.removeEventListener('scroll', update);
   }, [showSearch]);
-
-  const compact = !showSearch || scrolled;
 
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
   }
 
-  function searchControls(className) {
+  function searchForm(className, placeholder) {
     return (
-      <div className={className}>
-        <label className="city-selector">
-          <span className="city-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
-          <select aria-label="City" value={city} onChange={(event) => navigate(link({ city: event.target.value, listing: null, saved: null }))}>
-            {cities.map(({ id, label }) => <option key={id} value={id}>{label}{id !== 'sahiwal' ? ' · Coming soon' : ''}</option>)}
-          </select>
-        </label>
-        <form className="search-form" role="search" onSubmit={search}>
-          <input type="search" name="q" aria-label="Search rentals" placeholder="Search rentals" key={query} defaultValue={query} maxLength={80} />
-          <button type="submit" className="primary-button search-button"><MarketIcon name="search" /> Search</button>
-        </form>
-      </div>
+      <form className={`search-form ${className}`} role="search" onSubmit={search}>
+        <span className="city-pin"><MarketIcon name="search" /></span>
+        <input type="search" name="q" aria-label="Search rentals" placeholder={placeholder} key={query} defaultValue={query} maxLength={80} />
+        <button type="submit" className="primary-button search-button">Find</button>
+      </form>
     );
+  }
+
+  function cityPicker(className, showProvince = false) {
+    return <label className={`city-selector ${className}`}>
+      <span className="city-pin"><MarketIcon name="pin" /></span>
+      <select aria-label="City" value={city} onChange={(event) => navigate(link({ city: event.target.value, listing: null, saved: null }))}>
+        {cities.map(({ id, label }) => <option key={id} value={id}>{label}{id === 'sahiwal' ? (showProvince ? ' · Punjab' : '') : ' · Coming soon'}</option>)}
+      </select>
+    </label>;
   }
 
   return (
     <>
-      <header ref={header} className={showSearch ? 'site-header browsing-header' : 'site-header'}>
-        <div className="site-width topbar" data-compact={compact}>
+      <header className="site-header">
+        <div className="site-width topbar" data-compact={scrolled}>
           <NavLink className="brand" href="/" navigate={navigate} aria-label="RentMall home">
-            <BrandLogo alt="" />
+            <StorefrontBrand />
           </NavLink>
-          {compact && <CategoryNav compact category={category} link={link} navigate={navigate} />}
-          {showSearch && searchControls('search-bar topbar-search')}
+          {showSearch && cityPicker('header-city', true)}
+          {showSearch && searchForm('topbar-search', 'Search cars, rooms, tools…')}
           <div className="header-actions">
             <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
               <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
+              {savedCount > 0 && <span className="saved-badge" title={`${savedCount} saved rentals`}>{savedCount}</span>}
             </NavLink>
             <button className="primary-button post-button" type="button" aria-label="Rent something out" onClick={onPost} disabled={city !== 'sahiwal'}>
               <MarketIcon name="plus" />
-              <span className="post-label-full">Rent something out</span>
+              <span className="post-label-full">List an Item</span>
               <span className="post-label-short" aria-hidden="true">Post ad</span>
             </button>
-            <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+            <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} profileName={profileName} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
           </div>
         </div>
+        <CategoryNav category={category} link={link} navigate={navigate} showFilters={showSearch && city === 'sahiwal'} />
       </header>
-      {showSearch && <div ref={browsingTools}>
-        <div className="search-band">{searchControls('site-width search-bar')}</div>
-        <CategoryNav category={category} link={link} navigate={navigate} />
+      {showSearch && <div className={showNarrowSearch ? 'search-band' : 'search-band home-quick-search'}>
+        <div className="site-width narrow-search">
+          {cityPicker('narrow-city')}
+          {searchForm('search-bar', 'Search rentals')}
+        </div>
       </div>}
     </>
   );
 }
 
-function CategoryNav({ category, link, navigate, compact = false }) {
+function CategoryNav({ category, link, navigate, showFilters }) {
   return (
-    <nav className={compact ? 'category-strip compact-categories' : 'category-strip'} aria-label="Rental categories">
-      <div className="site-width category-links">
-        <NavLink href={link({ category: null, listing: null, saved: null })} navigate={navigate} aria-current={!category ? 'page' : undefined}><MarketIcon name="grid" />All categories</NavLink>
+    <nav className="category-strip" aria-label="Rental categories">
+      <div className="site-width category-bar">
+        <div className="category-links">
+        <NavLink href={link({ category: null, listing: null, saved: null })} navigate={navigate} aria-current={!category ? 'page' : undefined}><MarketIcon name="grid" />All Items</NavLink>
         {categories.map(({ id, label }) => (
           <NavLink key={id} href={link({ category: id, listing: null, saved: null })} navigate={navigate} aria-current={category === id ? 'page' : undefined}><MarketIcon name={categoryDetails[id].icon} />{label}</NavLink>
         ))}
+        </div>
+        {showFilters && <a className="category-filters" href="#rental-results"><MarketIcon name="filter" />Filters</a>}
       </div>
     </nav>
   );
@@ -352,35 +355,43 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
   );
 }
 
-function Hero({ link, navigate }) {
+function Hero({ listings, link, navigate }) {
+  const areas = [...new Set(listings.map((item) => item.area?.trim()).filter((area) => area && area.toLowerCase() !== 'sahiwal'))].sort();
   function findRentals(event) {
     event.preventDefault();
-    const { category, rateUnit } = Object.fromEntries(new FormData(event.currentTarget));
-    if (category || rateUnit) navigate(link({ category, rateUnit, maxPrice: null }));
+    const { area, category, rateUnit } = Object.fromEntries(new FormData(event.currentTarget));
+    if (area || category || rateUnit) navigate(link({ q: area, category, rateUnit, maxPrice: null }));
     else document.getElementById('rental-results').scrollIntoView();
   }
 
   return (
     <section className="hero">
       <div className="hero-copy">
-        <span className="hero-city"><MarketIcon name="pin" /> Sahiwal, Punjab</span>
+        <span className="hero-city"><MarketIcon name="pin" /> Sahiwal’s local peer-to-peer rental network</span>
         <h1>Rent anything in <span>Sahiwal</span></h1>
-        <p>Find cars, rooms, sports grounds and tools from local owners in Sahiwal.</p>
+        <p>Find cars, event venues, tools and guest rooms directly from local owners in Sahiwal.</p>
         <form className="hero-search" onSubmit={findRentals}>
+          <label>Area<select name="area" defaultValue="">
+            <option value="">All Sahiwal</option>
+            {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+          </select></label>
           <label>Category<select name="category" defaultValue="">
-            <option value="">All categories</option>
+            <option value="">All rentals</option>
             {categories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select></label>
           <label>Rental type<select name="rateUnit" defaultValue="">
             <option value="">Any rate unit</option>
             {rateUnits.map((unit) => <option key={unit} value={unit}>Per {unit}</option>)}
           </select></label>
-          <button type="submit" className="primary-button"><MarketIcon name="search" /> Search rentals</button>
+          <button type="submit" className="primary-button"><MarketIcon name="search" /> Search</button>
         </form>
+        {listings.length > 0 && <div className="hero-listings"><span>Browse listings:</span>
+          {listings.slice(0, 4).map(({ slug, title }) => <NavLink key={slug} href={link({ listing: slug })} navigate={navigate}>{title}</NavLink>)}
+        </div>}
       </div>
       <figure className="hero-photo">
-        <img src="/images/sahiwal-station.webp" width={1440} height={845} alt="The entrance to Sahiwal railway station" fetchPriority="high" />
-        <figcaption><a href="/photo-credits.html#home-banner">Sahiwal railway station</a></figcaption>
+        <img src="/images/stitch/station.jpg" alt="Illustration of Sahiwal railway station" fetchPriority="high" />
+        <figcaption><MarketIcon name="pin" /> Sahiwal railway station illustration</figcaption>
       </figure>
     </section>
   );
@@ -388,28 +399,38 @@ function Hero({ link, navigate }) {
 
 function RentalGuide({ onPost }) {
   const steps = [
-    { icon: 'search', title: 'Find a rental', detail: 'Browse real listings by category and compare rates.' },
-    { icon: 'phone', title: 'Contact the owner', detail: 'Sign in to call or message the owner on WhatsApp.' },
-    { icon: 'pin', title: 'Inspect before renting', detail: 'Meet in a busy public place and check the item before paying.' },
+    { icon: 'search', title: 'Find & contact the owner', detail: 'Browse listings by category, then sign in to call or message the owner on WhatsApp.' },
+    { icon: 'pin', title: 'Arrange pickup', detail: 'Agree on a busy public meetup and check the item in person before paying.' },
+    { icon: 'refresh', title: 'Return the item', detail: 'Follow the pickup and return terms you agreed with the owner.' },
   ];
   return (
     <>
       <section className="rental-guide" aria-labelledby="rental-guide-title">
+        <span className="section-kicker">Simple &amp; safe</span>
         <h2 id="rental-guide-title">How RentMall works in Sahiwal</h2>
+        <p className="muted">Connect with local owners, inspect items in person and agree on a return time.</p>
         <ol className="rental-guide-steps">
-          {steps.map(({ icon, title, detail }) => <li key={title}>
+          {steps.map(({ icon, title, detail }, index) => <li key={title}>
             <span className="guide-icon"><MarketIcon name={icon} /></span>
+            <span className="guide-step">Step {index + 1}</span>
             <h3>{title}</h3><p>{detail}</p>
           </li>)}
         </ol>
       </section>
       <section className="list-invite">
-        <div>
-          <h2>Have something to rent out in Sahiwal?</h2>
-          <p>Add photos, set your rental rate and publish an ad for local renters.</p>
-          <button type="button" className="hero-button" onClick={onPost}>Rent something out</button>
+        <span className="invite-art" aria-hidden="true"><MarketIcon name="savings" /></span>
+        <div className="invite-copy">
+          <span className="hero-city"><MarketIcon name="savings" /> Earn with what you own</span>
+          <h2>Have equipment or rooms sitting idle in Sahiwal?</h2>
+          <p>List your unused cars, tools, event gear or guest rooms for local renters. Add photos and set your own rental rate.</p>
+          <button type="button" className="hero-button" onClick={onPost}>List an item <MarketIcon name="arrow" /></button>
         </div>
       </section>
+      <ul className="rental-highlights rental-safety-tips">
+        <li><span className="guide-icon"><MarketIcon name="pin" /></span><div><strong>Meet in public</strong><p>Choose a busy place for pickup and return.</p></div></li>
+        <li><span className="guide-icon"><MarketIcon name="search" /></span><div><strong>Inspect the item</strong><p>Check its condition and what’s included before renting.</p></div></li>
+        <li><span className="guide-icon"><MarketIcon name="info" /></span><div><strong>Pay after inspection</strong><p>Avoid sending money before you’ve checked the item.</p></div></li>
+      </ul>
     </>
   );
 }
@@ -424,14 +445,20 @@ function RentalHighlights() {
   );
 }
 
-function Categories({ link, navigate }) {
+function Categories({ counts, link, navigate }) {
   return (
     <section className="categories-section" id="categories" aria-labelledby="categories-title">
-      <h2 id="categories-title">Explore by category</h2>
+      <div className="category-showcase-heading">
+        <div><h2 id="categories-title">Explore by category</h2><p className="muted">Browse equipment and spaces for rent in Sahiwal.</p></div>
+        <a href="#rental-results">Browse all <MarketIcon name="arrow" /></a>
+      </div>
       <div className="category-grid">
         {categories.map(({ id, label }) => (
           <NavLink key={id} href={link({ category: id })} navigate={navigate} className="category-tile">
-            <img src={'/images/categories/' + id + '.jpg'} alt="" loading="lazy" decoding="async" />
+            <span className="category-media">
+              <img src={'/images/stitch/' + id + '.jpg'} alt="" loading="lazy" decoding="async" />
+              {counts && <span className="category-count">{counts[id] ?? 0} {(counts[id] ?? 0) === 1 ? 'listing' : 'listings'}</span>}
+            </span>
             <span className="category-title"><strong>{label}</strong><small>{categoryDetails[id].description}</small></span>
           </NavLink>
         ))}
@@ -960,14 +987,16 @@ export function Marketplace() {
     && (!saved || !ownedSlugs.has(item.slug) && favorites.has(item.slug))
   )), sort);
   const home = !category && !query && !unit && !sort && !saved;
+  const counts = catalog.body && Object.groupBy(all, (item) => item.category);
+  const categoryCounts = counts && Object.fromEntries(Object.entries(counts).map(([id, items]) => [id, items.length]));
   const resultsTitle = saved ? 'Saved rentals' : category?.label ?? (query ? `Search results for “${query}”` : 'Rentals in Sahiwal');
 
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} saved={saved} link={link} navigate={navigate} onPost={showPosts}
+      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} showNarrowSearch={!home || city.id !== 'sahiwal'} saved={saved} savedCount={favorites.size} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
-        accountPending={!ready && !user} user={user} photo={session.profile?.photo} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+        accountPending={!ready && !user} user={user} photo={session.profile?.photo} profileName={session.profile?.firstName || user?.displayName?.split(' ')[0]} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
       {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
       {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
@@ -1023,7 +1052,7 @@ export function Marketplace() {
         )
       ) : (
         <main className="site-width marketplace" id="main-content">
-          {home && <><Hero link={link} navigate={navigate} /><RentalHighlights /><Categories link={link} navigate={navigate} /></>}
+          {home && <><Hero listings={all} link={link} navigate={navigate} /><RentalHighlights /><Categories counts={categoryCounts} link={link} navigate={navigate} /></>}
           {loading && <span className="sr-only" role="status">Loading rentals…</span>}
           <section className="results" id="rental-results" aria-label="Rentals in Sahiwal" aria-busy={loading}>
             <div className="results-toolbar">
@@ -1060,15 +1089,21 @@ export function Marketplace() {
       </div>}
       <footer className="site-footer">
         <div className="site-width footer-layout">
-          <div><BrandLogo /><p>Rent cars, rooms and equipment from local owners in Sahiwal.</p></div>
-          <div><h2>Browse rentals</h2><div className="footer-links">
+          <div className="footer-brand"><NavLink href="/" navigate={navigate}><StorefrontBrand /></NavLink><p>RentMall connects renters with local owners of vehicles, tools, equipment and spaces in Sahiwal.</p><span className="footer-status">Rentals open in Sahiwal</span></div>
+          <div><h2>Popular categories</h2><div className="footer-links">
             {categories.map(({ id, label }) => <NavLink key={id} href={changeUrl([], { category: id })} navigate={navigate}>{label}</NavLink>)}
           </div></div>
-          <div><h2>RentMall</h2><div className="footer-links">
+          <div><h2>Local neighborhoods</h2><div className="footer-links">
+            {['Farid Town', 'Tariq Bin Ziyad', 'Jinnah Town', 'High Street', 'Civil Lines'].map((area) => <NavLink key={area} href={changeUrl([], { q: area })} navigate={navigate}>{area}</NavLink>)}
+          </div></div>
+          <div><h2>Expansion &amp; support</h2><div className="footer-links">
             <NavLink href="/?about=1" navigate={navigate}>About us</NavLink>
-            <span>Lahore and Faisalabad coming soon</span>
+            <a href="/#rental-guide-title">Rental safety</a>
+            <span>Coming soon</span>
+            <strong>Lahore · Faisalabad</strong>
           </div></div>
         </div>
+        <div className="site-width footer-bottom"><span>© RentMall</span><span>English (PK) · PKR (Rs)</span></div>
       </footer>
       {modal?.name === 'account' && (!saveIntent || (ready && !uid)) && (
         <Suspense fallback={<span className="sr-only" role="status">Loading account options…</span>}>
