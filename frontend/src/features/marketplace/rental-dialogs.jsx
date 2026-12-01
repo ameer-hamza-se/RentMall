@@ -127,6 +127,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
         setStage('form');
       } else {
         setError(error.message || 'Your ad could not be saved. Please try again.');
+        if (error.code === 'LISTING_PHOTO_INVALID') setStage('form');
       }
     } finally {
       submission.current = false;

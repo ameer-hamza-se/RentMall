@@ -18,23 +18,63 @@ export async function getListingContact(user, slug, signal) {
   return contact;
 }
 
+async function decodePhoto(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return { image: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+    } catch {
+      // A browser can support a format in an image element but not in ImageBitmap.
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = url;
+    await image.decode();
+    return { image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch {
+    URL.revokeObjectURL(url);
+    throw new Error(`Could not read “${file.name}”. Remove it and choose a valid JPG, PNG, or WebP photo.`);
+  }
+}
+
 async function encodePhoto(file) {
-  const bitmap = await createImageBitmap(file);
+  const { image, width, height, close } = await decodePhoto(file);
   try {
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', .75);
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context || !width || !height) throw new Error('Image canvas unavailable');
+
+    // Leave room for five base64 photos and the listing fields in the JSON request.
+    for (const edge of [1000, 800, 600]) {
+      const scale = Math.min(1, edge / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const jpeg = canvas.toDataURL('image/jpeg', .75);
+      if (jpeg.startsWith('data:image/jpeg;base64,') && jpeg.length <= 450_000) return jpeg;
+    }
+    throw new Error('Could not fit the photo within the upload limit');
+  } catch {
+    throw new Error(`Could not prepare “${file.name}”. Try a smaller copy of that photo.`);
   } finally {
-    bitmap.close();
+    close();
   }
 }
 
 async function encodePhotos(files) {
   const images = [];
-  for (const file of files) images.push(await encodePhoto(file));
+  for (const file of files) {
+    try {
+      images.push(await encodePhoto(file));
+    } catch (error) {
+      throw Object.assign(new Error(error.message, { cause: error }), { code: 'LISTING_PHOTO_INVALID' });
+    }
+  }
   return images;
 }
 
