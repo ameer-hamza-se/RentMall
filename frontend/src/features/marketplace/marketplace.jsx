@@ -6,6 +6,7 @@ import { listingSearchCriteria, listingSorts, matchesListingSearch, sortListings
 import { getOwnerAds, editAvailability, deleteAd } from './marketplace-api.js';
 import { Dialog } from '../../components/dialog.jsx';
 import { ListingPhoto } from './listing-photo.jsx';
+import { ListingGallery } from './listing-gallery.jsx';
 import { MarketIcon } from './market-icon.jsx';
 import { OwnerAvatar, ProfileAvatar } from './profile-avatar.jsx';
 import { ListingContact } from './listing-contact.jsx';
@@ -561,21 +562,11 @@ function Filters({ units, maxPrice, sort, onApply }) {
 }
 
 function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
-  const [photo, setPhoto] = useState(0);
-  const photoCount = item.photos?.length ?? item.imageCount ?? 0;
-  const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
   return (
     <main className="site-width detail-page" id="main-content">
       <NavLink className="back-link inner-back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
       <div className="detail-layout">
-        <div>
-          <div className="detail-image"><ListingPhoto item={item} index={photoIndex} loading="eager" /></div>
-          {photoCount > 1 && <div className="gallery-controls" aria-label="Listing photos">
-            {Array.from({ length: photoCount }, (_, index) => (
-              <button key={index} type="button" className="secondary-button" aria-pressed={photoIndex === index} onClick={() => setPhoto(index)}>Photo {index + 1}</button>
-            ))}
-          </div>}
-        </div>
+        <ListingGallery key={item.slug} item={item} />
         <article className="detail-content">
           <div className="detail-meta">
             <p className="eyebrow">{categoryLabels[item.category]}</p>
