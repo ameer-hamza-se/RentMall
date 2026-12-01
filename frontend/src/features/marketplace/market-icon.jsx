@@ -1,5 +1,6 @@
 export function MarketIcon({ name, filled = false }) {
   const paths = {
+    home: 'm3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10',
     arrow: 'M4 12h15m-6-6 6 6-6 6',
     savings: 'M4 12a7 7 0 0 1 7-6h4l3-2v4l2 2h2v6l-3 1-1 4h-3l-1-3H9l-1 3H5l-1-4a6 6 0 0 1-2-5m10-3h3m2 3h.01',
     grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
