@@ -7,7 +7,7 @@ import { getOwnerAds, editAvailability, deleteAd } from './marketplace-api.js';
 import { Dialog } from '../../components/dialog.jsx';
 import { ListingPhoto } from './listing-photo.jsx';
 import { MarketIcon } from './market-icon.jsx';
-import { ProfileAvatar } from './profile-avatar.jsx';
+import { OwnerAvatar, ProfileAvatar } from './profile-avatar.jsx';
 import { ListingContact } from './listing-contact.jsx';
 import { PostRental } from './rental-dialogs.jsx';
 import { useApi } from '../../api/use-api.js';
@@ -100,7 +100,10 @@ function ProfileMenu({ user, photo, profileName, accountPending, onSignOut, onSi
       }
     }}>
       {accountPending ? (
-        <span className="header-account-placeholder" aria-hidden="true" />
+        <span className="header-account-placeholder" role="status">
+          <span className="save-spinner" aria-hidden="true" />
+          <span className="sr-only">Loading profile…</span>
+        </span>
       ) : user ? (
         <button ref={trigger} type="button" className="profile-button account-pill" aria-label="Profile menu"
           aria-expanded={open} aria-controls="profile-options" onClick={() => setOpen(!open)}>
@@ -160,19 +163,7 @@ function StorefrontBrand() {
   return <span className="storefront-brand"><span className="storefront-mark" aria-hidden="true">R</span><span>Rent<span className="storefront-mall">Mall</span><span className="storefront-dot" aria-hidden="true">.</span></span></span>;
 }
 
-function Header({ city, query, category, showSearch, showNarrowSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
-  const [scrolled, setScrolled] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!showSearch) return;
-    function update() {
-      setScrolled(window.scrollY > 96);
-    }
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, [showSearch]);
-
+function Header({ city, query, category, showSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
@@ -198,9 +189,8 @@ function Header({ city, query, category, showSearch, showNarrowSearch, saved, sa
   }
 
   return (
-    <>
       <header className="site-header">
-        <div className="site-width topbar" data-compact={scrolled}>
+        <div className="site-width topbar">
           <NavLink className="brand" href="/" navigate={navigate} aria-label="RentMall home">
             <StorefrontBrand />
           </NavLink>
@@ -221,18 +211,12 @@ function Header({ city, query, category, showSearch, showNarrowSearch, saved, sa
           </div>
         </div>
         {showSearch && <div className="site-width mobile-header-search">
+          {cityPicker('tablet-city')}
           {searchForm('mobile-search-form', 'Search cars, tools, rooms…')}
           {city === 'sahiwal' && <a className="mobile-filter-button" href="#rental-results" aria-label="Rental filters"><MarketIcon name="filter" /></a>}
         </div>}
         <CategoryNav category={category} link={link} navigate={navigate} showFilters={showSearch && city === 'sahiwal'} />
       </header>
-      {showSearch && <div className={showNarrowSearch ? 'search-band' : 'search-band home-quick-search'}>
-        <div className="site-width narrow-search">
-          {cityPicker('narrow-city')}
-          {searchForm('search-bar', 'Search rentals')}
-        </div>
-      </div>}
-    </>
   );
 }
 
@@ -369,7 +353,8 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
         <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
         <p className="card-location">
           <span className="city-pin card-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
-          <span>{[item.area, 'Sahiwal'].filter(Boolean).join(', ')}</span>
+          <span className="card-area">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')}</span>
+          <OwnerAvatar key={item.slug} slug={item.slug} />
         </p>
       </div>
       {actions && <OwnerAdActions item={item} actions={actions} />}
@@ -527,7 +512,7 @@ function ListingSkeletons({ count = 5 } = {}) {
 function DetailSkeleton({ backUrl, navigate, reconnecting }) {
   return (
     <main className="site-width detail-page" id="main-content">
-      <NavLink className="back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
+      <NavLink className="back-link inner-back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
       <p className={reconnecting ? 'connection-note muted' : 'sr-only'} role="status">
         {reconnecting ? 'Reconnecting to RentMall…' : 'Loading rental details…'}
       </p>
@@ -581,7 +566,7 @@ function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navig
   const photoIndex = Math.min(photo, Math.max(0, photoCount - 1));
   return (
     <main className="site-width detail-page" id="main-content">
-      <NavLink className="back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
+      <NavLink className="back-link inner-back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
       <div className="detail-layout">
         <div>
           <div className="detail-image"><ListingPhoto item={item} index={photoIndex} loading="eager" /></div>
@@ -618,16 +603,16 @@ function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navig
   );
 }
 
-function ProfileSkeleton({ reconnecting }) {
+function ProfileSkeleton({ reconnecting, dashboard = false }) {
   return (
     <main className="site-width profile-page" id="main-content" aria-busy="true">
-      <h1>My profile</h1>
+      <header className="profile-heading inner-heading"><h1>{dashboard ? 'Ad performance' : 'My profile'}</h1></header>
       <p className={reconnecting ? 'connection-note muted' : 'sr-only'} role="status">
         {reconnecting ? 'Reconnecting to load your profile…' : 'Loading your profile…'}
       </p>
       <div className="profile-layout" aria-hidden="true">
         <div className="profile-sidebar profile-details">
-          <div className="skeleton profile-avatar-skeleton" />
+          <span className="profile-avatar-skeleton profile-loading-avatar"><span className="save-spinner" /></span>
           <div className="skeleton skeleton-line skeleton-short" />
           <div className="skeleton skeleton-line" />
           <div className="skeleton skeleton-line skeleton-caption" />
@@ -679,8 +664,8 @@ function ProfilePage({ logout, signingOut, user, profile, onPhoto, ads, adsFaile
 
   return (
     <main className="site-width profile-page" id="main-content">
-      <NavLink className="back-link" href="/" navigate={navigate}>Back to rentals</NavLink>
-      <h1>My profile</h1>
+      <NavLink className="back-link inner-back-link" href="/" navigate={navigate}>Back to rentals</NavLink>
+      <header className="profile-heading inner-heading"><h1>My profile</h1><p>Manage your account and rental listings</p></header>
       <div className="profile-layout">
         <aside className="profile-sidebar" aria-label="Profile details">
           <button className="profile-drawer-toggle secondary-button" type="button" aria-expanded={detailsOpen} aria-controls="profile-details" onClick={() => setDetailsOpen(!detailsOpen)}>
@@ -1033,17 +1018,17 @@ export function Marketplace() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} showNarrowSearch={!home || city.id !== 'sahiwal'} saved={saved} savedCount={favorites.size} link={link} navigate={navigate} onPost={showPosts}
+      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} saved={saved} savedCount={favorites.size} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
-        accountPending={!ready && !user} user={user} photo={session.profile?.photo} profileName={session.profile?.firstName || user?.displayName?.split(' ')[0]} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+        accountPending={!ready} user={user} photo={session.profile?.photo} profileName={session.profile?.firstName || user?.displayName?.split(' ')[0]} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
       {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
       {aboutPage ? <AboutPage navigate={navigate} /> : (profilePage || dashboardPage) ? (
         uid && session.profile ? (
-          dashboardPage ? <Suspense fallback={<ProfileSkeleton />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage logout={logout} signingOut={signingOut} key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
+          dashboardPage ? <Suspense fallback={<ProfileSkeleton dashboard />}><Dashboard key={uid} user={user} navigate={navigate} onPost={showPosts} /></Suspense> : <ProfilePage logout={logout} signingOut={signingOut} key={uid} user={user} profile={session.profile} onPhoto={(photo) => {
             setSession((previous) => previous.user?.uid === uid ? { ...previous, profile: { ...previous.profile, photo } } : previous);
           }} ads={myAds} adsFailed={adsFailed} retryAds={retryOwnAds} adActions={adActions} navigate={navigate} onEdit={() => setModal({ name: 'account', editing: true })} onPost={showPosts} />
         ) : (
-          !ready ? <ProfileSkeleton reconnecting={session.reconnecting} /> : <main className="site-width unavailable" id="main-content">
+          !ready ? <ProfileSkeleton reconnecting={session.reconnecting} dashboard={dashboardPage} /> : <main className="site-width unavailable" id="main-content">
             <h1>{dashboardPage ? 'Ad performance' : 'My profile'}</h1>
             {session.profileError ? (
               <>

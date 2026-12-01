@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { Listing } from '../src/listings/listing-model.js';
+import { AccountProfile } from '../src/accounts/accounts-router.js';
 
 const testListings = [
   { slug: 'test-hatchback', title: 'Compact hatchback', category: 'vehicles', rateUnit: 'day', priceMinor: 550000, area: 'Farid Town' },
@@ -144,4 +145,33 @@ test('the API reports brief database failures and recovers without changing the 
   const recovered = await fetch(itemUrl);
   assert.equal(recovered.status, 200);
   assert.deepEqual((await recovered.json()).item, testListings[0]);
+});
+
+test('owner avatars expose only the photo for a published listing', async (context) => {
+  const appServer = createApp({ allowedOrigins: [], getDatabaseStatus: () => 'connected', useDatabase: true }).listen(0, '127.0.0.1');
+  await once(appServer, 'listening');
+  context.after(() => new Promise((resolve) => appServer.close(resolve)));
+  context.mock.method(Listing, 'findOne', (filter) => {
+    assert.equal(filter.status, 'published');
+    assert.equal(filter.city, 'sahiwal');
+    return { select: (fields) => {
+      assert.equal(fields, 'ownerUid -_id');
+      return { lean: async () => filter.slug === 'private-ad' ? null : { ownerUid: filter.slug } };
+    } };
+  });
+  context.mock.method(AccountProfile, 'findOne', ({ firebaseUid }) => ({ select(fields) {
+    assert.equal(fields, 'photo -_id');
+    return { lean: async () => ({ photo: firebaseUid === 'has-photo' ? 'data:image/jpeg;base64,/9j/2Q==' : undefined, phone: 'private' }) };
+  } }));
+  const base = 'http://127.0.0.1:' + appServer.address().port + '/api/v1/listings/';
+  const image = await fetch(base + 'has-photo/owner-avatar');
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/jpeg');
+  assert.equal(image.headers.get('cross-origin-resource-policy'), 'cross-origin');
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), Buffer.from('/9j/2Q==', 'base64'));
+  for (const slug of ['private-ad', 'no-photo']) {
+    const missing = await fetch(base + slug + '/owner-avatar');
+    assert.equal(missing.status, 404);
+    await missing.text();
+  }
 });

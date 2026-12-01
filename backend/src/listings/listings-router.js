@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { AccountProfile, validPhoto } from '../accounts/accounts-router.js';
 import { Listing, publishedSahiwal } from './listing-model.js';
 import { rateUnits } from '../../../shared/catalog.js';
 import { listingSearchCriteria, listingSorts, matchesListingSearch, relatedSearchFields, searchableFields, sortListings } from '../../../shared/listing-discovery.js';
@@ -96,6 +97,16 @@ export function createListingsRouter({ useDatabase, fallbackListings }) {
         ? 'private, max-age=3600'
         : 'public, max-age=60, must-revalidate',
     }).type('jpeg').send(Buffer.from(item.images[0].split(',')[1], 'base64'));
+  });
+
+  router.get('/:slug/owner-avatar', async (request, response) => {
+    response.set({ 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'public, max-age=60, must-revalidate' });
+    if (!useDatabase) return response.sendStatus(404);
+    const item = await Listing.findOne({ ...publicListing, slug: request.params.slug }).select('ownerUid -_id').lean();
+    if (!item) return response.sendStatus(404);
+    const owner = await AccountProfile.findOne({ firebaseUid: item.ownerUid }).select('photo -_id').lean();
+    if (!validPhoto(owner?.photo)) return response.sendStatus(404);
+    return response.type('jpeg').send(Buffer.from(owner.photo.split(',')[1], 'base64'));
   });
 
   router.get('/:slug', async (request, response) => {

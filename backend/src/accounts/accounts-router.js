@@ -94,7 +94,7 @@ function profileView(profile, identity) {
   return { name, firstName, lastName, address, phone, photo, accountType, businessName, ...(profile.favorites?.length ? { favorites: profile.favorites } : {}), email: identity.email };
 }
 
-function validPhoto(photo) {
+export function validPhoto(photo) {
   return typeof photo === 'string' && photo.length <= 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo);
 }
 

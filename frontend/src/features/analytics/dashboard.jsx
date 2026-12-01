@@ -58,8 +58,8 @@ export default function Dashboard({ user, navigate, onPost }) {
   const body = data?.body;
   const items = body ? [...body.items].sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : b[sort] - a[sort] || a.title.localeCompare(b.title)) : [];
   return <main id="main-content" className="site-width dashboard-page">
-    <a className="back-link" href="/?profile=1" onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigate('/?profile=1'); }}>Back to my profile</a>
-    <header className="dashboard-heading">
+    <a className="back-link inner-back-link" href="/?profile=1" onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigate('/?profile=1'); }}>Back to my profile</a>
+    <header className="dashboard-heading inner-heading">
       <div><h1>Ad performance</h1><p className="muted">A closer look at the interest in your rentals.</p></div>
       <div className="dashboard-controls"><label>Period<select aria-label="Period" value={days} onChange={event => setDays(Number(event.target.value))}>
         {[7, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}
