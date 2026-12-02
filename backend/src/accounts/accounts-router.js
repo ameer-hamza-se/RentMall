@@ -236,11 +236,11 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, an
 
     try {
       const item = await profiles.writeAds(key.ownerUid, async (session) => {
-        const previous = await Listing.findOne(key, 'category ownerType', { session }).lean();
+        const previous = await Listing.findOne(key, 'ownerType', { session }).lean();
         if (!previous) return null;
 
-        if (ownerType === 'individual' && (previous.category !== category || previous.ownerType === 'business')) {
-          await requireIndividualAdSlot({ ownerUid: key.ownerUid, category }, session);
+        if (ownerType === 'individual' && previous.ownerType === 'business') {
+          await requireIndividualAdSlot(key.ownerUid, session);
         }
         return Listing.findOneAndUpdate(key, update, { new: true, runValidators: true, session })
           .select('-_id -__v').lean();

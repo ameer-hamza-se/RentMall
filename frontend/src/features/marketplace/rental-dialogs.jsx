@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Dialog } from '../../components/dialog.jsx';
-import { categories, individualAdLimitMessage, maxIndividualAdsPerCategory, rateUnits } from '../../../../shared/catalog.js';
+import { categories, individualAdLimitMessage, maxIndividualAds, rateUnits } from '../../../../shared/catalog.js';
 import { maxKeywordLength, maxListingKeywords } from '../../../../shared/listing-discovery.js';
 import { editAd, publishAd } from './marketplace-api.js';
 import { ListingPhoto, UploadedPhoto } from './listing-photo.jsx';
@@ -21,7 +21,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
     price: listing.priceMinor / 100, rateUnit: listing.rateUnit, keywords: listing.keywords,
   } : {});
   const [category, setCategory] = useState(listing?.category ?? '');
-  const [blockedCategory, setBlockedCategory] = useState('');
+  const [quotaBlocked, setQuotaBlocked] = useState(false);
   const [photos, setPhotos] = useState([]);
   const [removeExisting, setRemoveExisting] = useState(false);
   const [business, setBusiness] = useState(listing?.ownerType === 'business');
@@ -32,10 +32,10 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
   const title = listing ? 'Edit ad' : { form: 'Rent something out', policy: 'Rental ad policies', done: 'Ad placed' }[stage];
   const existingPhotoCount = listing?.photos?.length || listing?.imageCount || (listing?.photoUrl ? 1 : 0);
   const keepingPhotos = existingPhotoCount > 0 && !removeExisting && photos.length === 0;
-  const keepingIndividualSlot = listing?.category === category && listing.ownerType !== 'business';
-  const individualCount = ownerAds?.filter((ad) => ad.category === category && ad.ownerType !== 'business').length ?? 0;
-  const limitReached = !business && !!category && !keepingIndividualSlot
-    && (blockedCategory === category || individualCount >= maxIndividualAdsPerCategory);
+  const keepingIndividualSlot = listing && listing.ownerType !== 'business';
+  const individualCount = ownerAds?.filter((ad) => ad.ownerType !== 'business').length ?? 0;
+  const limitReached = !business && !keepingIndividualSlot
+    && (quotaBlocked || individualCount >= maxIndividualAds);
 
   function addPhotos(event) {
     const files = Array.from(event.target.files);
@@ -86,7 +86,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
       }, files);
       onUpdated(updated);
     } catch (error) {
-      if (error.code === 'INDIVIDUAL_AD_LIMIT') setBlockedCategory(fields.category);
+      if (error.code === 'INDIVIDUAL_AD_LIMIT') setQuotaBlocked(true);
       else setError(error.message || 'Could not update your ad. Try again.');
     } finally {
       submission.current = false;
@@ -123,7 +123,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
       setStage('done');
     } catch (error) {
       if (error.code === 'INDIVIDUAL_AD_LIMIT') {
-        setBlockedCategory(draft.category);
+        setQuotaBlocked(true);
         setStage('form');
       } else {
         setError(error.message || 'Your ad could not be saved. Please try again.');
@@ -197,7 +197,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
                 aria-describedby="individual-ad-limit" onClick={() => setBusiness(!business)}><span /></button>
             </div>
             <p id="individual-ad-limit" className={limitReached ? 'ad-quota-note form-error' : 'ad-quota-note muted'} aria-live="polite">
-              {limitReached ? individualAdLimitMessage : 'You can post up to two individual ads per category.'}
+              {limitReached ? individualAdLimitMessage : 'You can post up to two individual ads across all categories.'}
             </p>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}

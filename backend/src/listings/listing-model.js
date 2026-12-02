@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import mongoose from 'mongoose';
-import { categories, maxIndividualAdsPerCategory, rateUnits } from '../../../shared/catalog.js';
+import { categories, maxIndividualAds, rateUnits } from '../../../shared/catalog.js';
 import { maxKeywordLength, maxListingKeywords } from '../../../shared/listing-discovery.js';
 
 export const publishedSahiwal = { status: 'published', city: 'sahiwal' };
@@ -51,9 +51,9 @@ async function allocateAdNumber(save) {
 
 export class IndividualAdLimitError extends Error {}
 
-export async function requireIndividualAdSlot({ ownerUid, category }, session) {
-  const count = await Listing.countDocuments({ ownerUid, category, ownerType: { $ne: 'business' } }).session(session);
-  if (count >= maxIndividualAdsPerCategory) throw new IndividualAdLimitError();
+export async function requireIndividualAdSlot(ownerUid, session) {
+  const count = await Listing.countDocuments({ ownerUid, ownerType: { $ne: 'business' } }).session(session);
+  if (count >= maxIndividualAds) throw new IndividualAdLimitError();
 }
 
 export function publishNumberedAd(ad, writeAds) {
@@ -61,7 +61,7 @@ export function publishNumberedAd(ad, writeAds) {
   return allocateAdNumber((adId) => writeAds(async (session) => {
     const existing = await Listing.findOne(key, 'adId', { session }).lean();
     if (existing) return existing;
-    if (ad.ownerType !== 'business') await requireIndividualAdSlot(ad, session);
+    if (ad.ownerType !== 'business') await requireIndividualAdSlot(ad.ownerUid, session);
     return Listing.findOneAndUpdate(
       key, { $setOnInsert: { ...ad.toObject(), adId } }, { upsert: true, new: true, session },
     );

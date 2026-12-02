@@ -233,3 +233,8 @@
   .topbar .header-signin { font-size: .8125rem; }
   .topbar .guest-options { width: 1rem; }
 }
+
+.catalog-category { margin-block: 1.5rem; }
+.catalog-category + .catalog-category { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.catalog-category-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .75rem; }
+.catalog-category-heading h3 { margin: 0; }

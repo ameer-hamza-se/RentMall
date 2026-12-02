@@ -1001,6 +1001,11 @@ export function Marketplace() {
     && (!maxPrice || item.priceMinor <= Number(maxPrice) * 100)
     && (!saved || !ownedSlugs.has(item.slug) && favorites.has(item.slug))
   )), sort);
+  function listingGrid(items) {
+    return <div className="listing-grid">{items.map((item) => (
+      <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} pending={favoriteChanges.get(uid)?.has(item.slug)} favorite={favorites.has(item.slug)} onFavorite={canInteractWithListing(item) ? toggleFavorite : undefined} />
+    ))}</div>;
+  }
   const home = !category && !query && !unit && !sort && !saved;
   const counts = catalog.body && Object.groupBy(all, (item) => item.category);
   const categoryCounts = counts && Object.fromEntries(Object.entries(counts).map(([id, items]) => [id, items.length]));
@@ -1089,11 +1094,19 @@ export function Marketplace() {
             {!loading && catalog.status === 'ready' && filtered.length === 0 && <div className="state-box"><h3>{saved ? 'No saved rentals yet' : home ? 'No rentals listed yet' : 'No matching rentals'}</h3>{home
               ? <button className="secondary-button" type="button" onClick={showPosts}>Post the first ad</button>
               : <NavLink href="/" navigate={navigate}>Browse all rentals</NavLink>}</div>}
-            {!loading && filtered.length > 0 && <div className="listing-grid">
-              {filtered.map((item) => (
-                <ListingCard key={item.slug} item={item} record={identityReady && !ownedSlugs.has(item.slug) ? recordAnalytics : undefined} href={link({ listing: item.slug })} navigate={navigate} pending={favoriteChanges.get(uid)?.has(item.slug)} favorite={favorites.has(item.slug)} onFavorite={canInteractWithListing(item) ? toggleFavorite : undefined} />
-              ))}
-            </div>}
+            {!loading && (home ? categories.map(({ id, label }) => {
+              const items = filtered.filter((item) => item.category === id);
+              if (!items.length) return null;
+              return (
+                <section className="catalog-category" key={id}>
+                  <div className="catalog-category-heading">
+                    <h3>{label}</h3>
+                    <NavLink href={link({ category: id })} navigate={navigate} aria-label={`View more in ${label}`}>View more</NavLink>
+                  </div>
+                  {listingGrid(items.slice(0, 10))}
+                </section>
+              );
+            }) : filtered.length > 0 && listingGrid(filtered))}
           </section>
           {home && <RentalGuide onPost={showPosts} />}
         </main>

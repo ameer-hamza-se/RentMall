@@ -247,7 +247,7 @@ test('contact details require a complete signed-in profile and a currently avail
   assert.equal((await missingPhone.json()).contact.phone, null);
 });
 
-test('limits individual ads by owner and category across publishing and editing', async ({ mock }) => {
+test('limits individual ads per owner across categories, concurrent submissions and edits', async ({ mock }) => {
   const legacy = { slug: '734512', ownerUid: 'first', adId: '734512', category: 'vehicles', available: false };
   const ads = new Map([[legacy.slug, legacy]]);
   const matching = ({ slug, ownerUid }) => ads.get(slug)?.ownerUid === ownerUid ? ads.get(slug) : null;
@@ -261,9 +261,10 @@ test('limits individual ads by owner and category across publishing and editing'
   mock.method(Listing, 'countDocuments', (filter) => ({
     session: async ({ uid }) => {
       assert.equal(uid, filter.ownerUid);
+      assert.equal(Object.hasOwn(filter, 'category'), false);
       assert.deepEqual(filter.ownerType, { $ne: 'business' });
       return [...ads.values()].filter((ad) =>
-        ad.ownerUid === uid && ad.category === filter.category && ad.ownerType !== 'business').length;
+        ad.ownerUid === uid && ad.ownerType !== 'business').length;
     },
   }));
   mock.method(Listing, 'findOneAndUpdate', (key, changes, { session, upsert }) => {
@@ -283,7 +284,7 @@ test('limits individual ads by owner and category across publishing and editing'
     ...fields, terms: 'Confirm details with the owner.', ...overrides,
   }, path(number));
 
-  const concurrent = await Promise.all([publish(1), publish(2)]);
+  const concurrent = await Promise.all([publish(1), publish(2, { category: 'tools' })]);
   assert.deepEqual(concurrent.map(({ status }) => status).sort(), [200, 409]);
   const rejected = concurrent.find(({ status }) => status === 409);
   assert.equal((await rejected.json()).code, 'INDIVIDUAL_AD_LIMIT');
@@ -293,11 +294,10 @@ test('limits individual ads by owner and category across publishing and editing'
   const retry = await publish(winner);
   assert.deepEqual(await retry.json(), { adId: winnerId });
 
-  assert.equal((await publish(3, { category: 'rooms' })).status, 200);
+  assert.equal((await publish(3, { category: 'rooms' })).status, 409);
   assert.equal((await publish(4, { ownerType: 'business' })).status, 200);
-  assert.equal((await request('first', 'PATCH', fields, path(3))).status, 409);
   assert.equal((await request('first', 'PATCH', fields, path(4))).status, 409);
-  assert.equal((await request('first', 'PATCH', { ...fields, title: 'Updated in place' }, path(winner))).status, 200);
+  assert.equal((await request('first', 'PATCH', { ...fields, category: 'events', title: 'Updated in place' }, path(winner))).status, 200);
 
   records.set('second', { name: 'Another Owner' });
   assert.equal((await publish(5, {}, 'second')).status, 200);
