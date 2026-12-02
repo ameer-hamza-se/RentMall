@@ -1101,7 +1101,9 @@ export function Marketplace() {
                 <section className="catalog-category" key={id}>
                   <div className="catalog-category-heading">
                     <h3>{label}</h3>
-                    <NavLink href={link({ category: id })} navigate={navigate} aria-label={`View more in ${label}`}>View more</NavLink>
+                    <NavLink href={link({ category: id })} navigate={navigate} aria-label={`View more in ${label}`}>
+                      View more <MarketIcon name="arrow" />
+                    </NavLink>
                   </div>
                   {listingGrid(items.slice(0, 10))}
                 </section>

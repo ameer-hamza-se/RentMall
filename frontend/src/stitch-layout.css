@@ -234,7 +234,30 @@
   .topbar .guest-options { width: 1rem; }
 }
 
-.catalog-category { margin-block: 1.5rem; }
-.catalog-category + .catalog-category { padding-top: 1.25rem; border-top: 1px solid var(--line); }
-.catalog-category-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .75rem; }
-.catalog-category-heading h3 { margin: 0; }
+.catalog-category + .catalog-category { margin-block-start: clamp(1.75rem, 3vw, 2.75rem); }
+.catalog-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-block-end: .625rem;
+}
+.catalog-category-heading h3 {
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + .7vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.catalog-category-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  color: var(--violet);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.catalog-category-heading a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.catalog-category-heading .market-icon { width: .875rem; height: .875rem; }
