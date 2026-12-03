@@ -7,10 +7,12 @@ export function AdminAccess({ user, mode, onClose }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
+  const [updated, setUpdated] = useState(false);
   const credentials = mode === 'credentials';
   async function submit(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
     setBusy(true);
     setError('');
     try {
@@ -31,7 +33,9 @@ export function AdminAccess({ user, mode, onClose }) {
         else await reauthenticateWithPopup(user, new GoogleAuthProvider());
         await updatePassword(user, form.get('password'));
         await adminRequest('logout');
-        setError('Password updated.');
+        element.reset();
+        setPin('');
+        setUpdated(true);
         return;
       }
       window.location.replace('/admin');
@@ -45,16 +49,21 @@ export function AdminAccess({ user, mode, onClose }) {
     <Dialog
       title={
         mode === 'credentials'
-          ? 'Admin account settings'
+          ? 'Change admin password'
           : 'Unlock admin dashboard'
       }
-      className={credentials ? 'admin-access-dialog' : 'admin-access-dialog admin-pin-dialog'}
-      headingMark={<span className="admin-access-mark"><MarketIcon name="lock" /></span>}
-      subtitle={credentials ? 'Verify your PIN before changing your password.' : 'Enter your 6-digit administrator PIN to continue'}
+      className={credentials ? 'market-form-dialog admin-credentials-dialog' : 'admin-access-dialog admin-pin-dialog'}
+      headingMark={<span className={credentials ? 'market-form-mark' : 'admin-access-mark'}><MarketIcon name="lock" /></span>}
+      subtitle={credentials ? user.email : 'Enter your 6-digit administrator PIN to continue'}
       busy={busy}
       onClose={onClose}
     >
-      <form className="account-form dialog-body" onSubmit={submit}>
+      {updated ? (
+        <div className="dialog-body account-form">
+          <p role="status">Password updated.</p>
+          <button type="button" className="primary-button" onClick={onClose}>Done</button>
+        </div>
+      ) : <form className={credentials ? 'ad-form account-form dialog-body' : 'account-form dialog-body'} onSubmit={submit}>
         <label className={credentials ? undefined : 'admin-pin-slots'}>
           {credentials ? 'Six-digit PIN' : (
             <span className="admin-pin-boxes" aria-hidden="true">
@@ -73,7 +82,7 @@ export function AdminAccess({ user, mode, onClose }) {
             maxLength={6}
             autoComplete="off"
             data-initial-focus
-            className="admin-pin-input"
+            className={credentials ? undefined : 'admin-pin-input'}
             value={pin}
             onChange={(event) => setPin(event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 6))}
           />
@@ -82,7 +91,7 @@ export function AdminAccess({ user, mode, onClose }) {
           <>
             {user.providerData.some((p) => p.providerId === 'password') && (
               <label>
-                Current Firebase password
+                Current password
                 <input
                   required
                   name="current"
@@ -103,11 +112,14 @@ export function AdminAccess({ user, mode, onClose }) {
             </label>
           </>
         )}
-        {error && <p className="admin-access-message" role="status">{error}</p>}
-        <button className="primary-button" disabled={busy}>
-          {busy ? 'Verifying…' : credentials ? 'Save changes' : 'Unlock'}
-        </button>
-      </form>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {credentials ? (
+          <div className="admin-credentials-footer">
+            <button type="button" className="secondary-button" onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+          </div>
+        ) : <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Verifying…' : 'Unlock'}</button>}
+      </form>}
     </Dialog>
   );
 }

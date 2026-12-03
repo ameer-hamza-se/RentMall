@@ -188,8 +188,8 @@
   .marketplace .listing-grid { gap: .625rem; }
   .marketplace .listing-card { box-shadow: 0 1px 3px #0000000b; }
   .marketplace .listing-card > .listing-photo, .marketplace .skeleton-card > .listing-photo { height: auto; aspect-ratio: 4 / 3; }
-  .marketplace .listing-card .card-info { position: relative; padding: .625rem; }
-  .marketplace .card-info .availability-row { position: absolute; inset: auto auto calc(100% + .5rem) .5rem; margin: 0; pointer-events: none; }
+  .marketplace .listing-card .card-info { padding: .625rem; }
+  .marketplace .card-info .availability-row { position: absolute; inset: .5rem auto auto .5rem; margin: 0; pointer-events: none; }
   .marketplace .card-info .availability { padding: .125rem .375rem; border-radius: 1rem; background: #087456; color: white; font-size: .6875rem; }
   .marketplace .card-info .availability[data-unavailable='true'] { background: #494a54; }
   .marketplace .card-info .availability::before { width: .375rem; height: .375rem; background: white; }

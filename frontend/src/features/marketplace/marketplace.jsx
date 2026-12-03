@@ -573,7 +573,10 @@ function Detail({ item, onReport, onContact, favorite, pending, onFavorite, back
         <article className="detail-content">
           <div className="detail-meta">
             <p className="eyebrow">{categoryLabels[item.category]}</p>
-            {item.adId && <small className="ad-id">Ad ID {item.adId}</small>}
+            <div className="detail-utilities">
+              {item.adId && <small className="ad-id">Ad ID {item.adId}</small>}
+              <button className="report-listing-link" type="button" onClick={onReport}><MarketIcon name="flag" />Report this ad</button>
+            </div>
           </div>
           <h1>{item.title}</h1>
           <div className="detail-listing-actions">
@@ -583,7 +586,6 @@ function Detail({ item, onReport, onContact, favorite, pending, onFavorite, back
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
           <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
           {onContact && <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onContact}>Contact owner</button>}
-          <button className="text-link" onClick={onReport}>Report ad</button>
           <h2>Description</h2>
           <p className="listing-description">{item.summary}</p>
           <h2>Safety measures</h2>
