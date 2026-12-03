@@ -1,3 +1,5 @@
+import { adminRequest } from '../../api/admin-request.js';
+import { AdminAccess, ReportAd, VerifyAccount } from '../account/admin-access.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
@@ -164,7 +166,7 @@ function StorefrontBrand() {
   return <span className="storefront-brand"><span className="storefront-mark" aria-hidden="true">R</span><span>Rent<span className="storefront-mall">Mall</span><span className="storefront-dot" aria-hidden="true">.</span></span></span>;
 }
 
-function Header({ city, query, category, showSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
+function Header({ isAdmin, city, query, category, showSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
   function search(event) {
     event.preventDefault();
     navigate(link({ q: new FormData(event.currentTarget).get('q').trim(), listing: null, saved: null }));
@@ -199,6 +201,7 @@ function Header({ city, query, category, showSearch, saved, savedCount, link, na
           {showSearch && cityPicker('mobile-header-city')}
           {showSearch && searchForm('topbar-search', 'Search cars, rooms, tools…')}
           <div className="header-actions">
+            {isAdmin && <a href="/admin" className="text-link">Admin</a>}
             <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
               <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
               {savedCount > 0 && <span className="saved-badge" title={`${savedCount} saved rentals`}>{savedCount}</span>}
@@ -348,7 +351,7 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
     <article className="listing-card" ref={card}>
       <ListingPhoto item={item} />
       <div className="card-info">
-        <Availability item={item} onChange={actions?.availability} />
+        {actions && item.adminHidden ? <p className="muted"><strong>{item.adminRemoved?'Removed':'Hidden'} by RentMall</strong><br/>{item.moderationReason}</p> : <Availability item={item} onChange={actions?.availability} />}
         <span className="mobile-card-category">{categoryLabels[item.category]}</span>
         <h3><NavLink className="card-link" href={href} navigate={navigate}>{item.title}</NavLink></h3>
         <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
@@ -561,7 +564,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
+function Detail({ item, onReport, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
   return (
     <main className="site-width detail-page" id="main-content">
       <NavLink className="back-link inner-back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
@@ -580,6 +583,7 @@ function Detail({ item, onContact, favorite, pending, onFavorite, backUrl, navig
           <p className="muted">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')} · {item.ownerType === 'business' ? 'Business' : 'Individual'}</p>
           <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
           {onContact && <button className="primary-button full-button" type="button" disabled={item.available === false} onClick={onContact}>Contact owner</button>}
+          <button className="text-link" onClick={onReport}>Report ad</button>
           <h2>Description</h2>
           <p className="listing-description">{item.summary}</p>
           <h2>Safety measures</h2>
@@ -744,6 +748,7 @@ export function Marketplace() {
     setSigningOut(true);
     try {
       const { logoutAccount } = await import('../account/account-api.js');
+      if(adminUid===user?.uid)await adminRequest('logout');
       await logoutAccount();
       navigate('/');
       notify('Signed out of RentMall.');
@@ -801,6 +806,14 @@ export function Marketplace() {
   }, [profileAttempt]);
 
   const { ready, user } = session;
+  const [adminUid,setAdminUid]=useState(null);
+  const adminMode=new URLSearchParams(location).get('admin');
+  useEffect(()=>{
+    let active=true;
+    if(user)adminRequest('role',user).then(data=>{if(active)setAdminUid(data.admin?user.uid:null);}).catch(()=>{if(active)setAdminUid(null);});
+    return ()=>{active=false;};
+  },[user]);
+
   const uid = session.complete ? user?.uid : null;
   const favorites = new Set(session.profile?.favorites);
   for (const [slug, save] of favoriteChanges.get(uid) ?? []) {
@@ -1014,7 +1027,7 @@ export function Marketplace() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} saved={saved} savedCount={favorites.size} link={link} navigate={navigate} onPost={showPosts}
+      <Header isAdmin={adminUid === user?.uid && !!user} onSignOut={logout} city={city.id} query={query} category={category?.id} showSearch={!aboutPage && !profilePage && !dashboardPage && !saved && !slug} saved={saved} savedCount={favorites.size} link={link} navigate={navigate} onPost={showPosts}
         onSignIn={() => setModal({ name: 'account', openProfile: true })} onProfile={() => navigate('/?profile=1')}
         accountPending={!ready} user={user} photo={session.profile?.photo} profileName={session.profile?.firstName || user?.displayName?.split(' ')[0]} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
       {favoriteError && favoriteError.uid === uid && <p className="site-width favorite-error" role="alert">{favoriteError.message}</p>}
@@ -1061,7 +1074,7 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <><Detail key={slug} item={selected} pending={favoriteChanges.get(uid)?.has(selected.slug)} favorite={favorites.has(selected.slug)} onFavorite={canInteractWithListing(selected) ? toggleFavorite : undefined} onContact={canInteractWithListing(selected) ? () => contactOwner(selected) : undefined} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
+        selected ? <><Detail onReport={()=>setModal({name:user?'report':'account'})} key={slug} item={selected} pending={favoriteChanges.get(uid)?.has(selected.slug)} favorite={favorites.has(selected.slug)} onFavorite={canInteractWithListing(selected) ? toggleFavorite : undefined} onContact={canInteractWithListing(selected) ? () => contactOwner(selected) : undefined} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -1148,7 +1161,9 @@ export function Marketplace() {
                 if (modal.openProfile || (!slug && !saved && !dashboardPage)) navigate('/?profile=1');
               }
             }}
-            onAuthenticated={(isNew) => {
+            onAuthenticated={async (isNew) => {
+              const {auth}=await import('../account/account-api.js');
+              if(!isNew && auth?.currentUser && (await adminRequest('role',auth.currentUser).catch(()=>null))?.admin){window.location.assign('/admin');return;}
               if (!isNew && modal.openProfile) navigate('/?profile=1');
               setModal((previous) => {
                 if (previous?.name !== 'account') return previous;
@@ -1192,7 +1207,10 @@ export function Marketplace() {
           catalog.invalidate();
         }} />
       )}
-      {uid && modal?.name === 'contact' && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
+      {user && !user.emailVerified && adminMode==='unlock' && <VerifyAccount user={user} onClose={()=>navigate('/')} />}
+      {user && adminUid===user.uid && ['unlock','credentials'].includes(adminMode) && <AdminAccess user={user} mode={adminMode} onClose={()=>navigate('/')} />}
+      {user && selected && modal?.name==='report' && <ReportAd user={user} item={selected} onClose={()=>setModal(null)} />}
+      {uid && modal?.name === 'contact'  && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
     </>
   );
 }
