@@ -1,5 +1,5 @@
 import { adminRequest } from '../../api/admin-request.js';
-import { AdminAccess, ReportAd, VerifyAccount } from '../account/admin-access.jsx';
+import { AdminAccess, ReportAd } from '../account/admin-access.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
@@ -129,7 +129,7 @@ function ProfileMenu({ isAdmin, user, photo, profileName, accountPending, onSign
           onProfile();
         }}><MarketIcon name="user" />Profile</button>}
         {user && <NavLink href="/?dashboard=1" className="profile-menu-item" aria-current={dashboardPage ? 'page' : undefined} navigate={(url) => { setOpen(false); navigate(url); }}><MarketIcon name="chart" />Dashboard</NavLink>}
-        {isAdmin && <NavLink href="/?admin=unlock" className="profile-menu-item menu-admin" navigate={(url) => { setOpen(false); navigate(url); }}><MarketIcon name="lock" />Admin Portal</NavLink>}
+        {isAdmin && <a href="/admin" className="profile-menu-item menu-admin"><MarketIcon name="lock" />Admin Portal</a>}
         <button type="button" className="profile-menu-item" role="switch" aria-checked={darkMode} onClick={toggleTheme}>
           <MarketIcon name="moon" />Dark mode
           <span className="profile-menu-switch" aria-hidden="true" />
@@ -1165,7 +1165,7 @@ export function Marketplace() {
               const {auth}=await import('../account/account-api.js');
               if (!isNew && window.matchMedia('(width >= 48rem) and (hover: hover)').matches && auth?.currentUser && (await adminRequest('role', auth.currentUser).catch(() => null))?.admin) {
                 setModal(null);
-                navigate('/?admin=unlock');
+                window.location.assign('/admin');
                 return;
               }
               if (!isNew && modal.openProfile) navigate('/?profile=1');
@@ -1211,8 +1211,7 @@ export function Marketplace() {
           catalog.invalidate();
         }} />
       )}
-      {user && !user.emailVerified && adminMode==='unlock' && <VerifyAccount user={user} onClose={()=>navigate('/')} />}
-      {user && adminUid===user.uid && ['unlock','credentials'].includes(adminMode) && <AdminAccess user={user} mode={adminMode} onClose={()=>navigate('/')} />}
+      {user && adminUid===user.uid && adminMode==='credentials' && <AdminAccess user={user} mode={adminMode} onClose={()=>navigate('/')} />}
       {user && selected && modal?.name==='report' && <ReportAd user={user} item={selected} onClose={()=>setModal(null)} />}
       {uid && modal?.name === 'contact'  && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
     </>

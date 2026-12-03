@@ -21,6 +21,18 @@ export default async function gateway(req, res) {
       redirect: 'manual',
       signal: AbortSignal.timeout(20000),
     });
+    if (req.method === 'GET' && result.status === 303) {
+      await result.body?.cancel();
+      const shell = await fetch('https://rentmall.vercel.app/', {
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!shell.ok) throw Error('Admin entry is unavailable.');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Robots-Tag', 'noindex');
+      return res.status(200).end(await shell.text());
+    }
     for (const name of [
       'location',
       'set-cookie',

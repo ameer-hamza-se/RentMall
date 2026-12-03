@@ -8,6 +8,7 @@ export async function adminRequest(action, user, fields = {}) {
     signal: AbortSignal.timeout(10000),
   });
   const result = await response.json();
-  if (!response.ok) throw Error(result.error || 'Admin service unavailable.');
+  if (!response.ok)
+    throw Object.assign(Error(result.error || 'Admin service unavailable.'), { status: response.status });
   return result;
 }

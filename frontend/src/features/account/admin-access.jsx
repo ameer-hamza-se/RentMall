@@ -166,31 +166,3 @@ export function ReportAd({ user, item, onClose }) {
     </Dialog>
   );
 }
-export function VerifyAccount({ user, onClose }) {
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog title="Verify your RentMall email" busy={busy} onClose={onClose}>
-      <p>Confirm {user.email} before continuing.</p>
-      <button
-        className="primary-button"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const { sendEmailVerification } = await import('firebase/auth');
-            await sendEmailVerification(user);
-            setMessage('Check your inbox, then sign in again.');
-          } catch (error) {
-            setMessage(error.message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Send verification email
-      </button>
-      {message && <p role="status">{message}</p>}
-    </Dialog>
-  );
-}
