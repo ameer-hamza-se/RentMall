@@ -1,3 +1,4 @@
+import { moderationRouter } from './moderation/router.js';
 import { createAnalyticsRouter } from './analytics/analytics-router.js';
 import cors from 'cors';
 import express from 'express';
@@ -35,6 +36,7 @@ export function createApp({ allowedOrigins, getDatabaseStatus, useDatabase = fal
     if (useDatabase && getDatabaseStatus() !== 'connected') return serviceUnavailable(response);
     next();
   }, createListingsRouter({ useDatabase, fallbackListings }));
+  app.use('/api/v1/moderation', moderationRouter());
   app.use('/api/v1/analytics', createAnalyticsRouter(accounts, analytics));
   app.use('/api/v1/account', createAccountsRouter(accounts, analytics));
 

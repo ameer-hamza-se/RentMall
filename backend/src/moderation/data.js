@@ -1,0 +1,222 @@
+function fail(status, message) {
+  throw Object.assign(Error(message), { status });
+}
+function value(text, max = 180) {
+  if (typeof text !== 'string' || !text.trim() || text.length > max)
+    fail(400, 'Invalid input.');
+  return text.trim();
+}
+export async function moderationData(db, b, user, admin, res, publicOrigin) {
+  if (b.action === 'report') {
+    const listings = db.collection('listings'),
+      reports = db.collection('adminReports');
+    const ad = await listings.findOne(
+      { adId: value(b.adId), status: 'published' },
+      { projection: { title: 1, ownerUid: 1, adId: 1 } },
+    );
+    if (!ad || ad.ownerUid === user.uid) fail(400, 'Choose another active ad.');
+    const reason = value(b.reason, 100);
+    if (
+      ![
+        'Suspected scam',
+        'Misleading photos',
+        'Prohibited item',
+        'Other',
+      ].includes(reason)
+    )
+      fail(400, 'Choose a report reason.');
+    await reports.updateOne(
+      { _id: ad.adId + '-' + user.uid },
+      {
+        $setOnInsert: {
+          adId: ad.adId,
+          title: ad.title,
+          owner: ad.ownerUid,
+          reporter: user.uid,
+          reason,
+          detail: value(b.detail || reason, 500),
+          state: 'Open',
+          createdAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+    return res.json({ ok: true });
+  }
+  const listings = db.collection('listings'),
+    reports = db.collection('adminReports'),
+    log = db.collection('adminActivity');
+  const audit = (action, target, reason) =>
+    log.insertOne({
+      actor: user.email,
+      action,
+      target,
+      ...(reason ? { reason } : {}),
+      at: new Date(),
+    });
+  if (b.action === 'overview') {
+    const q = typeof b.q === 'string' ? b.q.trim().slice(0, 120) : '';
+    const filter = q
+      ? {
+          $or: [
+            { adId: q },
+            {
+              title: {
+                $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+                $options: 'i',
+              },
+            },
+          ],
+        }
+      : {};
+    const page = Math.max(
+      0,
+      Math.min(Number.isSafeInteger(b.page) ? b.page : 0, 100000),
+    );
+    const today = new Date();
+    today.setTime(
+      Math.floor((today.getTime() + 18000000) / 86400000) * 86400000 - 18000000,
+    );
+    const [ads, total, active, daily, queue, people, history, userCount, open] =
+      await Promise.all([
+        listings
+          .find(filter, {
+            projection: {
+              adId: 1,
+              title: 1,
+              category: 1,
+              area: 1,
+              status: 1,
+              adminRemoved: 1,
+              createdAt: 1,
+              summary: 1,
+              photoUrl: 1,
+              imageCount: 1,
+              ownerUid: 1,
+              slug: 1,
+            },
+          })
+          .sort({ createdAt: -1, _id: -1 })
+          .skip(page * 5)
+          .limit(5)
+          .toArray(),
+        listings.countDocuments(filter),
+        listings.countDocuments({ status: 'published' }),
+        listings.countDocuments({ createdAt: { $gte: today } }),
+        reports
+          .find({ state: { $in: ['Open', 'In review'] } })
+          .sort({ createdAt: -1 })
+          .limit(100)
+          .toArray(),
+        db
+          .collection('accountprofiles')
+          .find({}, { projection: { firebaseUid: 1, name: 1, accountType: 1 } })
+          .sort({ createdAt: -1 })
+          .limit(100)
+          .toArray(),
+        log.find().sort({ at: -1 }).limit(100).toArray(),
+        db.collection('accountprofiles').countDocuments(),
+        reports.countDocuments({ state: { $in: ['Open', 'In review'] } }),
+      ]);
+    for (const ad of ads) {
+      if (ad.imageCount && ad.status === 'published' && publicOrigin)
+        ad.photoUrl = new URL(
+          '/api/v1/listings/' + encodeURIComponent(ad.slug) + '/photos/0',
+          publicOrigin,
+        ).href;
+    }
+    return res.json({
+      ads,
+      total,
+      active,
+      daily,
+      queue,
+      people,
+      history,
+      userCount,
+      open,
+      email: user.email,
+      role: admin.role,
+    });
+  }
+  if (b.action === 'category') {
+    if (
+      ![
+        'vehicles',
+        'sports-grounds',
+        'rooms',
+        'wearables',
+        'events',
+        'tools',
+      ].includes(b.category)
+    )
+      fail(400, 'Invalid category.');
+    const result = await listings.updateOne(
+      { adId: value(b.adId) },
+      { $set: { category: b.category } },
+    );
+    if (!result.matchedCount) fail(404, 'Ad unavailable.');
+    await audit('Changed category', b.adId + ' · ' + b.category);
+  } else if (b.action === 'remove') {
+    const id = value(b.adId);
+    const result = await listings.updateOne(
+      { adId: id, adminRemoved: { $ne: true } },
+      {
+        $set: {
+          status: 'paused',
+          adminRemoved: true,
+          adminHidden: true,
+          moderationReason: value(b.reason, 400),
+        },
+      },
+    );
+    if (!result.modifiedCount) fail(409, 'Listing unavailable.');
+    await audit('Removed ad', id, b.reason);
+  } else if (['hide', 'restore'].includes(b.action)) {
+    const id = value(b.adId);
+    const hide = b.action === 'hide';
+    const result = await listings.updateOne(
+      {
+        adId: id,
+        status: hide ? 'published' : 'paused',
+        ...(hide ? {} : { adminHidden: true }),
+      },
+      hide
+        ? {
+            $set: {
+              status: 'paused',
+              adminHidden: true,
+              moderationReason: value(b.reason, 400),
+            },
+          }
+        : {
+            $set: { status: 'published' },
+            $unset: {
+              adminHidden: '',
+              adminRemoved: '',
+              moderationReason: '',
+            },
+          },
+    );
+    if (!result.modifiedCount) fail(409, 'Listing status changed. Refresh.');
+    await audit(b.action, id, b.reason);
+  } else if (b.action === 'resolve') {
+    const ids = Array.isArray(b.ids)
+      ? b.ids.slice(0, 100).map((id) => value(id, 220))
+      : [];
+    if (!ids.length) fail(400, 'Choose a report.');
+    const state = ['Dismissed', 'Resolved', 'In review'].includes(b.state)
+      ? b.state
+      : 'Resolved';
+    await reports.updateMany(
+      { _id: { $in: ids }, state: { $in: ['Open', 'In review'] } },
+      { $set: { state, actor: user.uid, updatedAt: new Date() } },
+    );
+    await audit(state, ids.join(', '));
+  } else if (b.action === 'suspend' || b.action === 'reinstate') {
+    const uid = value(b.uid);
+    if (admin.role !== 'owner') fail(403, 'Owner access required.');
+    await audit(b.action, uid);
+  } else fail(400, 'Unknown action.');
+  return res.json({ ok: true });
+}
