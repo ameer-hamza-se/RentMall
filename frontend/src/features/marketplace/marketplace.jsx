@@ -57,7 +57,7 @@ function readDarkMode() {
   }
 }
 
-function ProfileMenu({ user, photo, profileName, accountPending, onSignOut, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
+function ProfileMenu({ isAdmin, user, photo, profileName, accountPending, onSignOut, onSignIn, onProfile, navigate, aboutPage, profilePage, dashboardPage }) {
   const [open, setOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(readDarkMode);
   const menu = useRef(null);
@@ -129,6 +129,7 @@ function ProfileMenu({ user, photo, profileName, accountPending, onSignOut, onSi
           onProfile();
         }}><MarketIcon name="user" />Profile</button>}
         {user && <NavLink href="/?dashboard=1" className="profile-menu-item" aria-current={dashboardPage ? 'page' : undefined} navigate={(url) => { setOpen(false); navigate(url); }}><MarketIcon name="chart" />Dashboard</NavLink>}
+        {isAdmin && <NavLink href="/?admin=unlock" className="profile-menu-item menu-admin" navigate={(url) => { setOpen(false); navigate(url); }}><MarketIcon name="lock" />Admin Portal</NavLink>}
         <button type="button" className="profile-menu-item" role="switch" aria-checked={darkMode} onClick={toggleTheme}>
           <MarketIcon name="moon" />Dark mode
           <span className="profile-menu-switch" aria-hidden="true" />
@@ -163,7 +164,7 @@ function AboutPage({ navigate }) {
 }
 
 function StorefrontBrand() {
-  return <span className="storefront-brand"><span className="storefront-mark" aria-hidden="true">R</span><span>Rent<span className="storefront-mall">Mall</span><span className="storefront-dot" aria-hidden="true">.</span></span></span>;
+  return <span className="storefront-brand"><span className="storefront-mark" aria-hidden="true">R</span><span>RentMall<span className="storefront-dot" aria-hidden="true" /></span></span>;
 }
 
 function Header({ isAdmin, city, query, category, showSearch, saved, savedCount, link, navigate, onPost, onSignOut, onSignIn, onProfile, accountPending, user, photo, profileName, aboutPage, profilePage, dashboardPage }) {
@@ -201,7 +202,6 @@ function Header({ isAdmin, city, query, category, showSearch, saved, savedCount,
           {showSearch && cityPicker('mobile-header-city')}
           {showSearch && searchForm('topbar-search', 'Search cars, rooms, tools…')}
           <div className="header-actions">
-            {isAdmin && <a href="/admin" className="text-link">Admin</a>}
             <NavLink className="saved-link" href={link({ city: null, saved: saved ? null : '1', q: null, category: null, listing: null })} navigate={navigate} aria-label="Saved" aria-current={saved ? 'page' : undefined}>
               <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
               {savedCount > 0 && <span className="saved-badge" title={`${savedCount} saved rentals`}>{savedCount}</span>}
@@ -211,7 +211,7 @@ function Header({ isAdmin, city, query, category, showSearch, saved, savedCount,
               <span className="post-label-full">List an Item</span>
               <span className="post-label-short" aria-hidden="true">Post ad</span>
             </button>
-            <ProfileMenu onSignOut={onSignOut} user={user} photo={photo} profileName={profileName} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
+            <ProfileMenu isAdmin={isAdmin} onSignOut={onSignOut} user={user} photo={photo} profileName={profileName} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
           </div>
         </div>
         {showSearch && <div className="site-width mobile-header-search">
@@ -1163,7 +1163,11 @@ export function Marketplace() {
             }}
             onAuthenticated={async (isNew) => {
               const {auth}=await import('../account/account-api.js');
-              if(!isNew && auth?.currentUser && (await adminRequest('role',auth.currentUser).catch(()=>null))?.admin){window.location.assign('/admin');return;}
+              if (!isNew && window.matchMedia('(width >= 48rem) and (hover: hover)').matches && auth?.currentUser && (await adminRequest('role', auth.currentUser).catch(() => null))?.admin) {
+                setModal(null);
+                navigate('/?admin=unlock');
+                return;
+              }
               if (!isNew && modal.openProfile) navigate('/?profile=1');
               setModal((previous) => {
                 if (previous?.name !== 'account') return previous;

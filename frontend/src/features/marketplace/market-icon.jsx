@@ -12,6 +12,7 @@ export function MarketIcon({ name, filled = false }) {
     calendar: 'M4 6h16v15H4zM8 3v5m8-5v5M4 11h16',
     tool: 'M14 6a5 5 0 0 0-6 6l-5 5a2 2 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-3-3 2-4Z',
     chart: 'M4 3v18h17M8 16v-5m5 5V6m5 10V9',
+    lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
     heart: 'M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6l1.2 1.2L12 21l7.6-7.6 1.2-1.2a5.4 5.4 0 0 0 0-7.6Z',
     pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
     plus: 'M12 5v14M5 12h14',

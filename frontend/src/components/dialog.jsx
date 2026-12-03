@@ -12,7 +12,7 @@ export function Dialog({ title, subtitle, className = '', headingMark, onClose, 
 
   useEffect(() => {
     dialog.current.scrollTop = 0;
-    heading.current.focus();
+    (dialog.current.querySelector('[data-initial-focus]') || heading.current).focus();
   }, [title]);
 
   return (

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Dialog } from '../../components/dialog.jsx';
 import { adminRequest } from '../../api/admin-request.js';
+import { MarketIcon } from '../marketplace/market-icon.jsx';
 
 export function AdminAccess({ user, mode, onClose }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState('');
+  const credentials = mode === 'credentials';
   async function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -45,20 +48,34 @@ export function AdminAccess({ user, mode, onClose }) {
           ? 'Admin account settings'
           : 'Unlock admin dashboard'
       }
+      className={credentials ? 'admin-access-dialog' : 'admin-access-dialog admin-pin-dialog'}
+      headingMark={<span className="admin-access-mark"><MarketIcon name="lock" /></span>}
+      subtitle={credentials ? 'Verify your PIN before changing your password.' : 'Enter your 6-digit administrator PIN to continue'}
       busy={busy}
       onClose={onClose}
     >
-      <form className="account-form" onSubmit={submit}>
-        <label>
-          Six-digit PIN
+      <form className="account-form dialog-body" onSubmit={submit}>
+        <label className={credentials ? undefined : 'admin-pin-slots'}>
+          {credentials ? 'Six-digit PIN' : (
+            <span className="admin-pin-boxes" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <span key={index} data-next={index === pin.length}>{index < pin.length ? '•' : ''}</span>
+              ))}
+            </span>
+          )}
           <input
+            aria-label="Six-digit administrator PIN"
             required
             type="password"
             name="pin"
             inputMode="numeric"
             pattern="[0-9]{6}"
             maxLength={6}
-            autoFocus
+            autoComplete="off"
+            data-initial-focus
+            className="admin-pin-input"
+            value={pin}
+            onChange={(event) => setPin(event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 6))}
           />
         </label>
         {mode === 'credentials' && (
@@ -86,9 +103,9 @@ export function AdminAccess({ user, mode, onClose }) {
             </label>
           </>
         )}
-        {error && <p role="status">{error}</p>}
+        {error && <p className="admin-access-message" role="status">{error}</p>}
         <button className="primary-button" disabled={busy}>
-          {mode === 'credentials' ? 'Save changes' : 'Unlock'}
+          {busy ? 'Verifying…' : credentials ? 'Save changes' : 'Unlock'}
         </button>
       </form>
     </Dialog>
