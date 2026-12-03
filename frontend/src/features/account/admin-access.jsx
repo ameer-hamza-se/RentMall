@@ -19,7 +19,6 @@ export function AdminAccess({ user, mode, onClose }) {
           reauthenticateWithPopup,
           reauthenticateWithCredential,
           updatePassword,
-          verifyBeforeUpdateEmail,
         } = await import('firebase/auth');
         if (user.providerData.some((p) => p.providerId === 'password'))
           await reauthenticateWithCredential(
@@ -27,17 +26,9 @@ export function AdminAccess({ user, mode, onClose }) {
             EmailAuthProvider.credential(user.email, form.get('current')),
           );
         else await reauthenticateWithPopup(user, new GoogleAuthProvider());
-        const email = form.get('email').trim(),
-          password = form.get('password');
-        if (!email && !password) throw Error('Enter a new email or password.');
-        if (password) await updatePassword(user, password);
-        if (email) await verifyBeforeUpdateEmail(user, email);
+        await updatePassword(user, form.get('password'));
         await adminRequest('logout');
-        setError(
-          email
-            ? 'Check your new email for the verification link.'
-            : 'Password updated.',
-        );
+        setError('Password updated.');
         return;
       }
       window.location.replace('/admin');
@@ -84,12 +75,9 @@ export function AdminAccess({ user, mode, onClose }) {
               </label>
             )}
             <label>
-              New email
-              <input name="email" type="email" />
-            </label>
-            <label>
               New password
               <input
+                required
                 name="password"
                 type="password"
                 minLength={8}
