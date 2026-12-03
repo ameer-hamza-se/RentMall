@@ -4,6 +4,7 @@ import { createUserWithEmailAndPassword, GoogleAuthProvider, getAdditionalUserIn
 import { auth, requestProfile } from './account-api.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { Dialog } from '../../components/dialog.jsx';
+import { MarketIcon } from '../marketplace/market-icon.jsx';
 
 const firebaseMessages = {
   'auth/email-already-in-use': 'This email already has an account. Sign in or reset your password.',
@@ -109,7 +110,9 @@ function CredentialsDialog({ onClose, onAuthenticated }) {
   }
 
   return (
-    <Dialog title={title} className="signin-dialog" headingMark={<BrandLogo className="signin-logo" alt="" />} busy={busy} onClose={onClose}>
+    <Dialog title={title} className={mode === 'choose' ? 'signin-dialog' : 'market-form-dialog'}
+      headingMark={mode === 'choose' ? <BrandLogo className="signin-logo" alt="" /> : <span className="market-form-mark"><MarketIcon name="lock" /></span>}
+      busy={busy} onClose={onClose}>
       {!auth ? <div className="dialog-body">Account sign-in is unavailable on this build.</div> : mode === 'choose' ? (
         <div className="dialog-body signin-choices">
           <button className="secondary-button google-button" type="button" disabled={busy} onClick={useGoogle}>
@@ -206,7 +209,8 @@ function ProfileDialog({ user, profile, complete, onClose, onComplete }) {
   }
 
   return (
-    <Dialog title={complete ? 'Edit profile' : 'Complete your profile'} subtitle={user.email} onClose={onClose} busy={busy}>
+    <Dialog title={complete ? 'Edit profile' : 'Complete your profile'} subtitle={user.email} className="market-form-dialog"
+      headingMark={<span className="market-form-mark"><MarketIcon name="user" /></span>} onClose={onClose} busy={busy}>
       <div className="dialog-body account-form">
         <ProfileFields profile={profile} nameHint={user.displayName} onSubmit={saveProfile} busy={busy} />
         {error && <p className="account-error" role="alert">{error}</p>}

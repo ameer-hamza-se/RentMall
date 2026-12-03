@@ -1,1 +1,6 @@
-{"rewrites":[{"source":"/admin","destination":"/api/admin-gateway"}]}
+{
+  "rewrites": [
+    { "source": "/admin", "destination": "/api/admin-gateway" },
+    { "source": "/notfound", "destination": "/index.html" }
+  ]
+}

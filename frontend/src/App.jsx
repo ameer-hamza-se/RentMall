@@ -1,13 +1,7 @@
 import { Marketplace } from './features/marketplace/marketplace.jsx';
+import { NotFound } from './components/not-found.jsx';
 
 export default function App() {
-  if (window.location.pathname !== '/') {
-    return (
-      <main className="site-width unavailable">
-        <h1>Page not found</h1>
-        <a className="primary-button" href="/">Go to RentMall</a>
-      </main>
-    );
-  }
+  if (window.location.pathname !== '/') return <NotFound />;
   return <Marketplace />;
 }

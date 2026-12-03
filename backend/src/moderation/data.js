@@ -58,6 +58,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
     const q = typeof b.q === 'string' ? b.q.trim().slice(0, 120) : '';
     const filter = q
       ? {
+          adminRemoved: { $ne: true },
           $or: [
             { adId: q },
             {
@@ -68,7 +69,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
             },
           ],
         }
-      : {};
+      : { adminRemoved: { $ne: true } };
     const page = Math.max(
       0,
       Math.min(Number.isSafeInteger(b.page) ? b.page : 0, 100000),

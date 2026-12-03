@@ -115,9 +115,10 @@ export function ReportAd({ user, item, onClose }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog title="Report ad" busy={busy} onClose={onClose}>
+    <Dialog title="Report ad" subtitle={`${item.title} · ${item.adId}`} className="market-form-dialog"
+      headingMark={<span className="market-form-mark"><MarketIcon name="flag" /></span>} busy={busy} onClose={onClose}>
       <form
-        className="account-form"
+        className="account-form ad-form dialog-body"
         onSubmit={async (e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
@@ -135,9 +136,6 @@ export function ReportAd({ user, item, onClose }) {
           }
         }}
       >
-        <p>
-          {item.title} · {item.adId}
-        </p>
         <label>
           Reason
           <select name="reason">

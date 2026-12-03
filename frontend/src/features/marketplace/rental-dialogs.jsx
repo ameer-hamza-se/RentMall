@@ -4,6 +4,21 @@ import { categories, individualAdLimitMessage, maxIndividualAds, rateUnits } fro
 import { maxKeywordLength, maxListingKeywords } from '../../../../shared/listing-discovery.js';
 import { editAd, publishAd } from './marketplace-api.js';
 import { ListingPhoto, UploadedPhoto } from './listing-photo.jsx';
+import { MarketIcon } from './market-icon.jsx';
+
+const photoLimit = 5;
+
+function CountedField({ label, name, initial = '', minLength, maxLength, placeholder, multiline = false }) {
+  const [value, setValue] = useState(initial ?? '');
+  const Control = multiline ? 'textarea' : 'input';
+  return (
+    <label>
+      <span className="listing-field-heading">{label}<span aria-hidden="true">{value.length}/{maxLength}</span></span>
+      <Control name={name} required minLength={minLength} maxLength={maxLength} rows={multiline ? 3 : undefined}
+        placeholder={placeholder} value={value} onChange={(event) => setValue(event.target.value)} />
+    </label>
+  );
+}
 
 const policies = [
   'List one item or place you own or have permission to rent. Choose the category that best fits it.',
@@ -30,8 +45,9 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
   const [posted, setPosted] = useState(null);
   const submission = useRef(false);
   const title = listing ? 'Edit ad' : { form: 'Rent something out', policy: 'Rental ad policies', done: 'Ad placed' }[stage];
-  const existingPhotoCount = listing?.photos?.length || listing?.imageCount || (listing?.photoUrl ? 1 : 0);
+  const existingPhotoCount = Math.min(photoLimit, listing?.photos?.length || listing?.imageCount || (listing?.photoUrl ? 1 : 0));
   const keepingPhotos = existingPhotoCount > 0 && !removeExisting && photos.length === 0;
+  const photoCount = keepingPhotos ? existingPhotoCount : photos.length;
   const keepingIndividualSlot = listing && listing.ownerType !== 'business';
   const individualCount = ownerAds?.filter((ad) => ad.ownerType !== 'business').length ?? 0;
   const limitReached = !business && !keepingIndividualSlot
@@ -40,7 +56,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
   function addPhotos(event) {
     const files = Array.from(event.target.files);
     event.target.value = '';
-    if (photos.length + files.length > 5) {
+    if (photos.length + files.length > photoLimit) {
       setError('You can add up to five photos. Remove one before adding another.');
       return;
     }
@@ -135,21 +151,40 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
     }
   }
 
+  const photoPicker = (
+    <label className={keepingPhotos ? 'listing-replace-photos' : 'listing-photo-tile listing-photo-picker'}>
+      <input className="sr-only" type="file" aria-label={keepingPhotos ? 'Replace photos' : 'Add photos'}
+        aria-describedby="listing-photo-help" accept="image/jpeg,image/png,image/webp" multiple onChange={addPhotos} />
+      {!keepingPhotos && photoCount === 0 && <span className="listing-cover">Cover</span>}
+      <MarketIcon name="plus" />
+      <span>{keepingPhotos ? 'Replace photos' : 'Add photos'}</span>
+    </label>
+  );
+
   return (
-    <Dialog title={title} subtitle={!listing && stage === 'form' ? 'Create a rental listing in Sahiwal' : undefined} onClose={onClose} busy={saving}>
+    <Dialog title={title} className={stage === 'form' ? 'market-form-dialog listing-form-dialog' : 'market-form-dialog'}
+      headingMark={<span className="market-form-mark"><MarketIcon name="tag" /></span>}
+      subtitle={!listing && stage === 'form' ? <>Create a rental listing in <span className="listing-city"><MarketIcon name="pin" />Sahiwal</span></> : undefined}
+      onClose={onClose} busy={saving}>
       {stage === 'form' && (
         <form className="dialog-body ad-form" onSubmit={review}>
-          <label>Title<input name="title" required minLength={listing ? 1 : 3} maxLength={listing ? 100 : 90} defaultValue={draft.title} placeholder="e.g. Cordless drill with accessories" /></label>
-          <label>Description<textarea name="description" required minLength={listing ? 1 : 10} maxLength={listing ? 2000 : 1500} rows={3} defaultValue={draft.description} placeholder="Describe what’s included and its condition" /></label>
+          <CountedField label="Title" name="title" minLength={listing ? 1 : 3} maxLength={listing ? 100 : 90}
+            initial={draft.title} placeholder="e.g. Honda Civic 2022, DSLR Camera, Wedding Tent" />
+          <CountedField label="Description" name="description" minLength={listing ? 1 : 10} maxLength={listing ? 2000 : 1500}
+            initial={draft.description} multiline placeholder="Describe condition, included accessories, and rental terms…" />
           <div className="field-pair">
             <label>Category<select name="category" value={category} onChange={(event) => setCategory(event.target.value)} required>
               <option value="" disabled>Select a category</option>
               {categories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select></label>
-            <label>Area <span className="optional">(optional)</span><input name="area" maxLength={listing ? 80 : 60} defaultValue={draft.area} placeholder="e.g. Farid Town" /></label>
+            <label><span>Area <span className="optional">(optional)</span></span>
+              <span className="listing-input-prefix"><MarketIcon name="pin" /><input name="area" maxLength={listing ? 80 : 60} defaultValue={draft.area} placeholder="e.g. Farid Town" /></span>
+            </label>
           </div>
           <div className="field-pair">
-            <label>Price (PKR)<input name="price" type="number" min={listing ? '0.01' : '1'} max="9999999" step={listing ? '0.01' : '1'} required defaultValue={draft.price} /></label>
+            <label>Price (PKR)<span className="listing-input-prefix"><span aria-hidden="true">Rs</span>
+              <input name="price" type="number" min={listing ? '0.01' : '1'} max="9999999" step={listing ? '0.01' : '1'} required defaultValue={draft.price} placeholder="0" />
+            </span></label>
             <label>Rate unit<select name="rateUnit" defaultValue={draft.rateUnit ?? 'day'} required>
               {rateUnits.map((unit) => <option key={unit} value={unit}>Per {unit}</option>)}
             </select></label>
@@ -162,33 +197,32 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
             <small id="keyword-help" className="muted">Add up to {maxListingKeywords} words or phrases, separated by commas.</small>
           </div>
           <fieldset className="photo-field">
-            <legend>Photos <span className="photo-count">{keepingPhotos ? existingPhotoCount : photos.length}/5</span></legend>
-            {keepingPhotos && (
-              <ul className="photo-previews">
-                {Array.from({ length: existingPhotoCount }, (_, index) => <li key={index}><ListingPhoto item={listing} index={index} /></li>)}
-              </ul>
-            )}
-            {existingPhotoCount > 0 && photos.length === 0 && (
-              <button className="signin-link edit-photos-action" type="button" onClick={() => setRemoveExisting(!removeExisting)}>
+            <legend>Photos <span className="photo-count">{photoCount}/{photoLimit}</span></legend>
+            <div className="listing-photo-grid">
+              {Array.from({ length: photoLimit }, (_, index) => {
+                const photo = photos[index];
+                if (index < photoCount) return (
+                  <div className="listing-photo-tile listing-photo-preview" key={index}>
+                    {keepingPhotos ? <ListingPhoto item={listing} index={index} /> : <UploadedPhoto file={photo.file} alt={`Photo ${index + 1}`} />}
+                    {index === 0 && <span className="listing-cover">Cover</span>}
+                    {photo && <button className="listing-remove-photo" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => {
+                      setPhotos(photos.filter(({ id }) => id !== photo.id));
+                      setError('');
+                    }}>×</button>}
+                  </div>
+                );
+                return <div className="listing-photo-slot" key={index}>
+                  {!keepingPhotos && index === photoCount ? photoPicker : <span className="listing-photo-tile" aria-hidden="true"><MarketIcon name="image" /></span>}
+                </div>;
+              })}
+            </div>
+            <small id="listing-photo-help" className="listing-photo-help muted">Use clear, well-lit JPG, PNG, or WebP photos up to 10 MB each.</small>
+            {existingPhotoCount > 0 && photos.length === 0 && <div className="listing-photo-actions">
+              {keepingPhotos && photoPicker}
+              <button className="signin-link" type="button" onClick={() => setRemoveExisting(!removeExisting)}>
                 {removeExisting ? 'Keep existing photos' : 'Remove all photos'}
               </button>
-            )}
-            <label className="photo-picker" data-full={photos.length === 5}>
-              <input id="post-photos" className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addPhotos} disabled={photos.length === 5} />
-              <span className="upload-icon" aria-hidden="true">+</span>
-              <span><strong>{photos.length === 5 ? 'Photo limit reached' : keepingPhotos ? 'Replace photos' : 'Add photos'}</strong><small>JPG, PNG, or WebP · Up to 10 MB each</small></span>
-            </label>
-            <ul className="photo-previews">
-              {photos.map(({ id, file }, index) => (
-                <li key={id}>
-                  <UploadedPhoto file={file} alt={`Photo ${index + 1}`} />
-                  <button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => {
-                    setPhotos(photos.filter((photo) => photo.id !== id));
-                    setError('');
-                  }}>×</button>
-                </li>
-              ))}
-            </ul>
+            </div>}
           </fieldset>
           <div>
             <div className="owner-toggle">
@@ -201,7 +235,12 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
             </p>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="form-footer"><button type="submit" className="primary-button full-button" disabled={saving || limitReached}>{listing ? (saving ? 'Saving…' : 'Save changes') : 'Place ad'}</button></div>
+          <div className="form-footer">
+            {!listing && <p className="listing-form-note"><MarketIcon name="shield" />0% commission. Renters contact you directly by phone or WhatsApp.</p>}
+            <button type="submit" className="primary-button full-button" disabled={saving || limitReached}>
+              {listing ? (saving ? 'Saving…' : 'Save changes') : 'Place ad'}<MarketIcon name="arrow" />
+            </button>
+          </div>
         </form>
       )}
       {stage === 'policy' && (

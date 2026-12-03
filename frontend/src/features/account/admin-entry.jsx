@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminRequest } from '../../api/admin-request.js';
 import { MarketIcon } from '../marketplace/market-icon.jsx';
 import { AdminAccess } from './admin-access.jsx';
+import { NotFound } from '../../components/not-found.jsx';
 
 export function AdminEntry() {
   const [access, setAccess] = useState({ status: 'checking' });
@@ -41,16 +42,21 @@ export function AdminEntry() {
     };
   }, []);
 
+  useEffect(() => {
+    if (access.status === 'denied') window.history.replaceState(null, '', '/notfound');
+    if (access.status === 'allowed') document.title = 'RentMall Admin Portal';
+  }, [access.status]);
+
+  if (access.status === 'denied') return <NotFound />;
   const close = () => window.location.replace('/');
   return (
     <main className="admin-entry">
       <section className="admin-entry-card" aria-labelledby="admin-entry-title">
         <span className="admin-access-mark"><MarketIcon name="lock" /></span>
         <h1 id="admin-entry-title">
-          {access.status === 'denied' ? 'Access denied' : access.status === 'unavailable' ? 'Admin access unavailable' : 'RentMall Admin Portal'}
+          {access.status === 'unavailable' ? 'Page temporarily unavailable' : access.status === 'allowed' ? 'RentMall Admin Portal' : 'Opening page…'}
         </h1>
-        {access.status === 'checking' && <p role="status">Checking access…</p>}
-        {access.status === 'denied' && <p>This page is restricted to authorized RentMall admins.</p>}
+        {access.status === 'checking' && <p role="status">Please wait.</p>}
         {access.status === 'unavailable' && <p>Refresh the page to try again.</p>}
         <a href="/" className="primary-button">Back to marketplace</a>
       </section>
