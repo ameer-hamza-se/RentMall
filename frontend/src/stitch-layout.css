@@ -162,11 +162,6 @@
   .category-showcase-heading a { font-size: .75rem; }
   .categories-section .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .625rem; }
   .category-tile { padding: .5rem; border-radius: 1rem; box-shadow: 0 2px 10px #0000000a; text-align: center; }
-  .category-tile[data-category='tools'] { order: -4; }
-  .category-tile[data-category='vehicles'] { order: -5; }
-  .category-tile[data-category='rooms'] { order: -3; }
-  .category-tile[data-category='sports-grounds'] { order: -2; }
-  .category-tile[data-category='events'] { order: -1; }
   .category-media { border-radius: .75rem; overflow: hidden; }
   .category-media img { height: auto; aspect-ratio: 1; }
   .category-count { inset: auto .25rem .25rem auto; padding: .125rem .25rem; font-size: .6875rem; }
@@ -314,4 +309,19 @@
 .hero .hero-photo img { object-position: right top; }
 @media (max-width: 37rem) {
   .mobile-header-search .search-button, .mobile-header-search button, .category-bar .category-links a { min-height: 2.75rem; }
+}
+
+@media (max-width: 55rem) {
+  .hero .hero-photo { background: var(--brand-header); }
+  .hero .hero-photo img { height: 76%; }
+  .hero .hero-photo::after {
+    background: linear-gradient(0deg, var(--brand-header) 20%, transparent 49%),
+      linear-gradient(90deg, #001c47f7 5%, #001c47dc 34%, #001c4766 58%, transparent 76%);
+  }
+  .hero-copy > :is(h1, p) { max-width: 54%; }
+}
+@media (max-width: 37rem) {
+  .hero .hero-photo img { height: 72%; }
+  .hero .hero-photo figcaption { inset: auto .5rem .45rem auto; }
+  .hero .hero-copy { padding-bottom: 1.8rem; }
 }

@@ -486,6 +486,9 @@ function RentalHighlights() {
 }
 
 function Categories({ counts, link, navigate }) {
+  const orderedCategories = counts
+    ? [...categories].sort((a, b) => Number(!!counts[b.id]) - Number(!!counts[a.id]))
+    : categories;
   return (
     <section className="categories-section" id="categories" aria-labelledby="categories-title">
       <div className="category-showcase-heading">
@@ -493,12 +496,12 @@ function Categories({ counts, link, navigate }) {
         <a href="#rental-results">Browse all <MarketIcon name="arrow" /></a>
       </div>
       <div className="category-grid">
-        {categories.map(({ id, label }) => (
+        {orderedCategories.map(({ id, label }) => (
           <NavLink key={id} href={link({ category: id })} navigate={navigate} className="category-tile" data-category={id}>
             <span className="category-media">
               <picture>
-                <source media="(max-width: 37rem)" srcSet={'/images/stitch/mobile-' + id + '.jpg'} />
-                <img src={'/images/stitch/' + id + '.jpg'} alt="" loading="lazy" decoding="async" />
+                <source media="(max-width: 37rem)" srcSet={'/images/stitch/mobile-' + id + '.webp'} />
+                <img src={'/images/stitch/' + id + '.webp'} alt="" loading="lazy" decoding="async" />
               </picture>
               {counts && <span className="category-count">{counts[id] ?? 0} {(counts[id] ?? 0) === 1 ? 'listing' : 'listings'}</span>}
             </span>
