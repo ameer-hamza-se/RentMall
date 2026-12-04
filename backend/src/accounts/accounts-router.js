@@ -1,4 +1,5 @@
 import { analyticsStore } from '../analytics/analytics-store.js';
+import { randomUUID } from 'node:crypto';
 import { IndividualAdLimitError, Listing, publishedSahiwal, publishNumberedAd, requireIndividualAdSlot } from '../listings/listing-model.js';
 import { individualAdLimitMessage } from '../../../shared/catalog.js';
 import { pakistanMobileNumber, validateDetails } from '../../../shared/profile-details.js';
@@ -180,6 +181,17 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, an
     response.json({ items });
   });
 
+  router.get('/me/ads/:slug/photos/:index', async (request, response) => {
+    const { slug, index } = request.params;
+    if (!/^[0-4]$/.test(index)) return response.sendStatus(404);
+    const item = await Listing.findOne(
+      { slug, ownerUid: request.identity.uid },
+      { _id: 0, images: { $slice: [Number(index), 1] } },
+    ).schemaLevelProjections(false).lean();
+    if (!item?.images?.[0]) return response.sendStatus(404);
+    return response.json({ photo: item.images[0] });
+  });
+
   router.put('/me/ads/:slug', express.json({ limit: '5mb', inflate: false }), async (request, response) => {
     const { slug } = request.params;
     if (!/^(?:ad|demo)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(slug)) return response.status(400).json({ error: 'Invalid ad ID.' });
@@ -215,19 +227,23 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, an
       if (Object.keys(body).length !== 1 || typeof body.available !== 'boolean') {
         return response.status(400).json({ error: 'Choose an availability status.' });
       }
-      const result = await Listing.updateOne(key, { $set: { available: body.available } });
+      const result = await Listing.updateOne({ ...key, adminRemoved: { $ne: true } }, { $set: { available: body.available } });
       return response.sendStatus(result.matchedCount ? 204 : 404);
     }
 
-    const { title, summary, area, category, priceMinor, rateUnit, keywords, ownerType, images } = body;
-    const permitted = ['title', 'summary', 'area', 'category', 'priceMinor', 'rateUnit', 'keywords', 'ownerType', 'images'];
+    const { title, summary, area, category, priceMinor, rateUnit, keywords, ownerType, images, submitForReview } = body;
+    const permitted = ['title', 'summary', 'area', 'category', 'priceMinor', 'rateUnit', 'keywords', 'ownerType', 'images', 'submitForReview'];
     if (Object.keys(body).some((field) => !permitted.includes(field))
+      || (submitForReview !== undefined && submitForReview !== true)
       || !validAdFields({ title, summary, area, priceMinor, keywords, images })
       || typeof category !== 'string' || typeof rateUnit !== 'string' || !['individual', 'business'].includes(ownerType)) {
       return response.status(400).json({ error: 'Check the ad details and images.' });
     }
 
     const fields = { title: title.trim(), summary: summary.trim(), area: area?.trim() || 'Sahiwal', category, priceMinor, rateUnit, keywords: keywords ?? [], ownerType };
+    if (submitForReview) {
+      Object.assign(fields, { moderationReviewId: randomUUID(), moderationSubmittedAt: new Date() });
+    }
     const update = { $set: fields };
     if (images !== undefined) {
       Object.assign(fields, { images, imageCount: images.length });
@@ -236,19 +252,27 @@ export function createAccountsRouter({ verifyToken, profiles, isReady } = {}, an
 
     try {
       const item = await profiles.writeAds(key.ownerUid, async (session) => {
-        const previous = await Listing.findOne(key, 'ownerType', { session }).lean();
+        const previous = await Listing.findOne(key, 'ownerType status adminRemoved moderationReviewId', { session }).lean();
         if (!previous) return null;
+        const eligible = submitForReview
+          ? previous.adminRemoved === true && previous.status === 'paused' && !previous.moderationReviewId
+          : previous.adminRemoved !== true;
+        if (!eligible) throw Object.assign(new Error('Refresh My ads to see the current moderation status.'), { status: 409 });
 
         if (ownerType === 'individual' && previous.ownerType === 'business') {
           await requireIndividualAdSlot(key.ownerUid, session);
         }
-        return Listing.findOneAndUpdate(key, update, { new: true, runValidators: true, session })
+        const expected = submitForReview
+          ? { ...key, adminRemoved: true, status: 'paused', moderationReviewId: { $exists: false } }
+          : { ...key, adminRemoved: { $ne: true } };
+        return Listing.findOneAndUpdate(expected, update, { new: true, runValidators: true, session })
           .select('-_id -__v').lean();
       });
       if (!item) return response.status(404).json({ error: 'Ad not found.' });
       response.json({ item });
     } catch (error) {
       if (error instanceof IndividualAdLimitError) return adLimitResponse(response);
+      if (error.status === 409) return response.status(409).json({ error: error.message });
       if (error.name === 'ValidationError') return response.status(400).json({ error: 'Check the ad details and images.' });
       throw error;
     }

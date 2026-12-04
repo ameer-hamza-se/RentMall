@@ -218,6 +218,7 @@ test('contact details require a complete signed-in profile and a currently avail
       lean: async () => {
         assert.equal(filter.status, 'published');
         assert.equal(filter.city, 'sahiwal');
+        assert.deepEqual(filter.adminRemoved, { $ne: true });
         assert.deepEqual(filter.available, { $ne: false });
         if (filter.slug === '654321') return { ownerUid: 'first' };
         return filter.slug === '123456' ? { ownerUid: 'contact-owner', ownerType: 'business' } : null;
@@ -225,7 +226,7 @@ test('contact details require a complete signed-in profile and a currently avail
     }),
   }));
   mock.method(Listing, 'countDocuments', async (filter) => {
-    assert.deepEqual(filter, { status: 'published', city: 'sahiwal', ownerUid: 'contact-owner' });
+    assert.deepEqual(filter, { status: 'published', city: 'sahiwal', ownerUid: 'contact-owner', adminRemoved: { $ne: true } });
     return 2;
   });
 

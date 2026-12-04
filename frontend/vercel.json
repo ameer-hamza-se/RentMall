@@ -1,4 +1,5 @@
 {
+  "functions": { "api/admin-gateway.js": { "maxDuration": 60 } },
   "rewrites": [
     { "source": "/admin", "destination": "/api/admin-gateway" },
     { "source": "/notfound", "destination": "/index.html" }

@@ -5,7 +5,7 @@ export async function adminRequest(action, user, fields = {}) {
     method: 'POST',
     headers,
     body: JSON.stringify({ action, ...fields }),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(action === 'report' ? 55000 : 10000),
   });
   const result = await response.json();
   if (!response.ok)

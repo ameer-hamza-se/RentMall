@@ -123,26 +123,29 @@ export function AdminAccess({ user, mode, onClose }) {
     </Dialog>
   );
 }
-export function ReportAd({ user, item, onClose }) {
-  const [message, setMessage] = useState('');
+export function ReportAd({ user, item, onClose, onSubmitted }) {
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Dialog title="Report ad" subtitle={`${item.title} · ${item.adId}`} className="market-form-dialog"
       headingMark={<span className="market-form-mark"><MarketIcon name="flag" /></span>} busy={busy} onClose={onClose}>
       <form
         className="account-form ad-form dialog-body"
+        aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           const data = new FormData(e.currentTarget);
+          setError('');
           setBusy(true);
           try {
             await adminRequest('report', user, {
               adId: item.adId,
               ...Object.fromEntries(data),
             });
-            setMessage('Report submitted.');
+            onSubmitted();
           } catch (err) {
-            setMessage(err.message);
+            setError(err.message);
           } finally {
             setBusy(false);
           }
@@ -150,7 +153,7 @@ export function ReportAd({ user, item, onClose }) {
       >
         <label>
           Reason
-          <select name="reason">
+          <select name="reason" disabled={busy}>
             {[
               'Misleading photos',
               'Suspected scam',
@@ -163,14 +166,12 @@ export function ReportAd({ user, item, onClose }) {
         </label>
         <label>
           Details
-          <textarea name="detail" maxLength={500} />
+          <textarea name="detail" maxLength={500} disabled={busy} />
         </label>
-        {message && <p role="status">{message}</p>}
-        <button
-          className="primary-button"
-          disabled={busy || message === 'Report submitted.'}
-        >
-          Submit report
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button type="submit" className="primary-button" disabled={busy}>
+          {busy && <span className="save-spinner" aria-hidden="true" />}
+          {busy ? 'Submitting report…' : 'Submit report'}
         </button>
       </form>
     </Dialog>

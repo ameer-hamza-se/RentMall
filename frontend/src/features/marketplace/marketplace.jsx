@@ -7,7 +7,7 @@ import { categories, cities, rateUnits } from '../../../../shared/catalog.js';
 import { listingSearchCriteria, listingSorts, matchesListingSearch, sortListings } from '../../../../shared/listing-discovery.js';
 import { getOwnerAds, editAvailability, deleteAd } from './marketplace-api.js';
 import { Dialog } from '../../components/dialog.jsx';
-import { ListingPhoto } from './listing-photo.jsx';
+import { ListingPhoto, OwnerListingPhoto } from './listing-photo.jsx';
 import { ListingGallery } from './listing-gallery.jsx';
 import { MarketIcon } from './market-icon.jsx';
 import { OwnerAvatar, ProfileAvatar } from './profile-avatar.jsx';
@@ -291,6 +291,18 @@ function Availability({ item, onChange }) {
 }
 
 function OwnerAdActions({ item, actions }) {
+  if (item.adminRemoved) return (
+    <div className="owner-review-controls">
+      <details>
+        <summary>View rejection reason</summary>
+        <p>{item.moderationReason || 'No reason was recorded for this ad.'}</p>
+      </details>
+      {item.moderationReviewId
+        ? <p className="muted">Your updated ad is waiting for admin approval.</p>
+        : <button type="button" className="secondary-button" onClick={() => actions.edit(item)}><MarketIcon name="edit" />Resubmit ad</button>}
+      <button type="button" className="signin-link" onClick={() => actions.remove(item)}>Delete ad</button>
+    </div>
+  );
   return (
     <div className="owner-ad-actions" role="group" aria-label={'Manage ' + item.title}>
       <button type="button" className="ad-icon edit-ad" aria-label={'Edit ad: ' + item.title} title="Edit ad" onClick={() => actions.edit(item)}>
@@ -345,15 +357,18 @@ function FavoriteButton({ item, saved, pending, onToggle, showLabel = false }) {
   );
 }
 
-function ListingCard({ item, href, navigate, favorite, pending, onFavorite, actions, record }) {
+function ListingCard({ item, href, navigate, favorite, pending, onFavorite, actions, owner, record }) {
   const card = useImpression(item.slug, record);
   return (
     <article className="listing-card" ref={card}>
-      <ListingPhoto item={item} />
+      {owner ? <OwnerListingPhoto item={item} user={owner} /> : <ListingPhoto item={item} />}
       <div className="card-info">
-        {actions && item.adminHidden ? <p className="muted"><strong>{item.adminRemoved?'Removed':'Hidden'} by RentMall</strong><br/>{item.moderationReason}</p> : <Availability item={item} onChange={actions?.availability} />}
+        {actions && item.adminHidden ? <p className="owner-moderation-status" data-pending={!!item.moderationReviewId}>
+          <strong>{item.moderationReviewId ? 'Pending review' : item.adminRemoved ? 'Removed by RentMall' : 'Hidden by RentMall'}</strong>
+          {!item.adminRemoved && item.moderationReason && <span>{item.moderationReason}</span>}
+        </p> : <Availability item={item} onChange={actions?.availability} />}
         <span className="mobile-card-category">{categoryLabels[item.category]}</span>
-        <h3><NavLink className="card-link" href={href} navigate={navigate}>{item.title}</NavLink></h3>
+        <h3>{owner && item.adminHidden ? item.title : <NavLink className="card-link" href={href} navigate={navigate}>{item.title}</NavLink>}</h3>
         <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
         <p className="card-location">
           <span className="city-pin card-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
@@ -718,7 +733,7 @@ function ProfilePage({ logout, signingOut, user, profile, onPhoto, ads, adsFaile
           ) : ads.length ? (
             <div className="listing-grid">
               {ads.map((item) => (
-                <ListingCard key={item.slug} item={item} href={changeUrl([], { listing: item.slug, from: 'profile' })} navigate={navigate} actions={adActions} />
+                <ListingCard key={item.slug} item={item} href={changeUrl([], { listing: item.slug, from: 'profile' })} navigate={navigate} actions={adActions} owner={user} />
               ))}
             </div>
           ) : <div className="state-box"><h3>You haven’t posted any ads yet.</h3></div>}
@@ -810,6 +825,7 @@ export function Marketplace() {
   const { ready, user } = session;
   const [adminUid,setAdminUid]=useState(null);
   const adminMode=new URLSearchParams(location).get('admin');
+  const checkingOwnerAds = new URLSearchParams(location).get('profile') === '1';
   useEffect(()=>{
     let active=true;
     if(user)adminRequest('role',user).then(data=>{if(active)setAdminUid(data.admin?user.uid:null);}).catch(()=>{if(active)setAdminUid(null);});
@@ -855,15 +871,28 @@ export function Marketplace() {
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController();
-    getOwnerAds(user, controller.signal).then((items) => {
-      if (!controller.signal.aborted) setOwnerAds({ uid: user.uid, items });
-    }).catch(() => {
-      if (!controller.signal.aborted) setOwnerAds((previous) => ({
-        uid: user.uid, items: previous?.uid === user.uid ? previous.items : null, failed: true,
-      }));
-    });
-    return () => controller.abort();
-  }, [user, adsAttempt]);
+    let checking = false;
+    async function refreshOwnerAds(background = false) {
+      if (checking || (background && document.hidden)) return;
+      checking = true;
+      try {
+        const items = await getOwnerAds(user, controller.signal);
+        if (!controller.signal.aborted) setOwnerAds({ uid: user.uid, items });
+      } catch {
+        if (!background && !controller.signal.aborted) setOwnerAds((previous) => ({
+          uid: user.uid, items: previous?.uid === user.uid ? previous.items : null, failed: true,
+        }));
+      } finally {
+        checking = false;
+      }
+    }
+    refreshOwnerAds();
+    const timer = checkingOwnerAds ? setInterval(() => refreshOwnerAds(true), 10000) : null;
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [user, adsAttempt, checkingOwnerAds]);
 
   function navigate(url) {
     if (url !== window.location.pathname + window.location.search) window.history.pushState(null, '', url);
@@ -1199,9 +1228,10 @@ export function Marketplace() {
       }} onView={(ad) => { setModal(null); navigate(link({ city: null, listing: ad.slug, saved: null, from: profilePage ? 'profile' : null })); }} />}
       {profilePage && ownerUid && modal?.name === 'edit-ad' && ownedSlugs.has(modal.item.slug) && (
         <PostRental key={modal.item.slug} user={user} listing={modal.item} ownerAds={myAds} onClose={() => setModal(null)} onUpdated={(item) => {
-          notify('Ad updated.');
+          notify(item.moderationReviewId ? 'Ad submitted for review.' : 'Ad updated.');
           updateOwnAds((ads) => ads?.map((ad) => ad.slug === item.slug ? { ...item, available: ad.available } : ad));
           setModal(null);
+          setAdsAttempt((attempt) => attempt + 1);
           catalog.invalidate();
         }} />
       )}
@@ -1214,7 +1244,11 @@ export function Marketplace() {
         }} />
       )}
       {user && adminUid===user.uid && adminMode==='credentials' && <AdminAccess user={user} mode={adminMode} onClose={()=>navigate('/')} />}
-      {user && selected && modal?.name==='report' && <ReportAd user={user} item={selected} onClose={()=>setModal(null)} />}
+      {user && selected && modal?.name === 'report' && <ReportAd user={user} item={selected}
+        onClose={() => setModal(null)} onSubmitted={() => {
+          setModal(null);
+          notify('Report submitted.');
+        }} />}
       {uid && modal?.name === 'contact'  && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
     </>
   );

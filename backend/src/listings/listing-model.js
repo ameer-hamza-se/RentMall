@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { categories, maxIndividualAds, rateUnits } from '../../../shared/catalog.js';
 import { maxKeywordLength, maxListingKeywords } from '../../../shared/listing-discovery.js';
 
-export const publishedSahiwal = { status: 'published', city: 'sahiwal' };
+export const publishedSahiwal = { status: 'published', city: 'sahiwal', adminRemoved: { $ne: true } };
 
 const listingSchema = new mongoose.Schema({
   slug: { type: String, required: true, unique: true },
@@ -31,6 +31,11 @@ const listingSchema = new mongoose.Schema({
   imageCount: { type: Number, default: 0 },
   ownerType: { type: String, enum: ['individual', 'business'] },
   status: { type: String, required: true, enum: ['draft', 'published', 'paused'], default: 'draft' },
+  adminRemoved: Boolean,
+  adminHidden: Boolean,
+  moderationReason: String,
+  moderationReviewId: String,
+  moderationSubmittedAt: Date,
 }, { timestamps: true, bufferCommands: false });
 
 listingSchema.index({ status: 1, city: 1, category: 1, rateUnit: 1, priceMinor: 1 });

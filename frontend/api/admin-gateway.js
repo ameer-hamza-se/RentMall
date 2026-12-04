@@ -19,7 +19,7 @@ export default async function gateway(req, res) {
       headers,
       body: req.method === 'POST' ? JSON.stringify(req.body) : undefined,
       redirect: 'manual',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(req.body?.action === 'report' ? 50000 : 20000),
     });
     if (req.method === 'GET' && result.status === 303) {
       await result.body?.cancel();

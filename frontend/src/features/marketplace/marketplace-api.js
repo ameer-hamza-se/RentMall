@@ -13,6 +13,11 @@ export async function getOwnerAds(user, signal) {
   return (await accountData(user, '/ads', 'GET', undefined, signal)).items;
 }
 
+export async function getOwnerAdPhoto(user, slug, index, signal) {
+  const { photo } = await accountData(user, '/ads/' + encodeURIComponent(slug) + '/photos/' + index, 'GET', undefined, signal);
+  return photo;
+}
+
 export async function getListingContact(user, slug, signal) {
   const { contact } = await accountData(user, '/listings/' + encodeURIComponent(slug) + '/contact', 'GET', undefined, signal);
   return contact;

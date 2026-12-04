@@ -3,7 +3,7 @@ import { Dialog } from '../../components/dialog.jsx';
 import { categories, individualAdLimitMessage, maxIndividualAds, rateUnits } from '../../../../shared/catalog.js';
 import { maxKeywordLength, maxListingKeywords } from '../../../../shared/listing-discovery.js';
 import { editAd, publishAd } from './marketplace-api.js';
-import { ListingPhoto, UploadedPhoto } from './listing-photo.jsx';
+import { OwnerListingPhoto, UploadedPhoto } from './listing-photo.jsx';
 import { MarketIcon } from './market-icon.jsx';
 
 const photoLimit = 5;
@@ -44,7 +44,8 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
   const [saving, setSaving] = useState(false);
   const [posted, setPosted] = useState(null);
   const submission = useRef(false);
-  const title = listing ? 'Edit ad' : { form: 'Rent something out', policy: 'Rental ad policies', done: 'Ad placed' }[stage];
+  const resubmission = !!listing?.adminRemoved;
+  const title = listing ? (resubmission ? 'Resubmit ad' : 'Edit ad') : { form: 'Rent something out', policy: 'Rental ad policies', done: 'Ad placed' }[stage];
   const existingPhotoCount = Math.min(photoLimit, listing?.photos?.length || listing?.imageCount || (listing?.photoUrl ? 1 : 0));
   const keepingPhotos = existingPhotoCount > 0 && !removeExisting && photos.length === 0;
   const photoCount = keepingPhotos ? existingPhotoCount : photos.length;
@@ -99,6 +100,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
         title: fields.title, summary: fields.description, category: fields.category, area: fields.area.trim(),
         priceMinor: Math.round(Number(fields.price) * 100), rateUnit: fields.rateUnit, keywords: fields.keywords,
         ownerType: business ? 'business' : 'individual',
+        ...(resubmission ? { submitForReview: true } : {}),
       }, files);
       onUpdated(updated);
     } catch (error) {
@@ -164,10 +166,11 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
   return (
     <Dialog title={title} className={stage === 'form' ? 'market-form-dialog listing-form-dialog' : 'market-form-dialog'}
       headingMark={<span className="market-form-mark"><MarketIcon name="tag" /></span>}
-      subtitle={!listing && stage === 'form' ? <>Create a rental listing in <span className="listing-city"><MarketIcon name="pin" />Sahiwal</span></> : undefined}
+      subtitle={resubmission ? 'Update your listing and send it for admin review.' : !listing && stage === 'form' ? <>Create a rental listing in <span className="listing-city"><MarketIcon name="pin" />Sahiwal</span></> : undefined}
       onClose={onClose} busy={saving}>
       {stage === 'form' && (
         <form className="dialog-body ad-form" onSubmit={review}>
+          {resubmission && listing.moderationReason && <p className="listing-review-note"><strong>Rejection reason</strong>{listing.moderationReason}</p>}
           <CountedField label="Title" name="title" minLength={listing ? 1 : 3} maxLength={listing ? 100 : 90}
             initial={draft.title} placeholder="e.g. Honda Civic 2022, DSLR Camera, Wedding Tent" />
           <CountedField label="Description" name="description" minLength={listing ? 1 : 10} maxLength={listing ? 2000 : 1500}
@@ -203,7 +206,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
                 const photo = photos[index];
                 if (index < photoCount) return (
                   <div className="listing-photo-tile listing-photo-preview" key={index}>
-                    {keepingPhotos ? <ListingPhoto item={listing} index={index} /> : <UploadedPhoto file={photo.file} alt={`Photo ${index + 1}`} />}
+                    {keepingPhotos ? <OwnerListingPhoto item={listing} user={user} index={index} /> : <UploadedPhoto file={photo.file} alt={`Photo ${index + 1}`} />}
                     {index === 0 && <span className="listing-cover">Cover</span>}
                     {photo && <button className="listing-remove-photo" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => {
                       setPhotos(photos.filter(({ id }) => id !== photo.id));
@@ -238,7 +241,7 @@ export function PostRental({ user, ownerUid, listing, ownerAds, onClose, onPoste
           <div className="form-footer">
             {!listing && <p className="listing-form-note"><MarketIcon name="shield" />0% commission. Renters contact you directly by phone or WhatsApp.</p>}
             <button type="submit" className="primary-button full-button" disabled={saving || limitReached}>
-              {listing ? (saving ? 'Saving…' : 'Save changes') : 'Place ad'}<MarketIcon name="arrow" />
+              {saving ? 'Saving…' : resubmission ? 'Submit for review' : listing ? 'Save changes' : 'Place ad'}<MarketIcon name="arrow" />
             </button>
           </div>
         </form>

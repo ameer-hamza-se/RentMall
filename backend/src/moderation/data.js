@@ -1,3 +1,7 @@
+import { moderationUpdates } from './live.js';
+
+const reviewFields = { _id: 0, adId: 1, title: 1, category: 1, area: 1, summary: 1, priceMinor: 1, rateUnit: 1, imageCount: 1, photoUrl: 1, moderationReason: 1, moderationSubmittedAt: 1, moderationReviewId: 1 };
+
 function fail(status, message) {
   throw Object.assign(Error(message), { status });
 }
@@ -46,14 +50,27 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
   const listings = db.collection('listings'),
     reports = db.collection('adminReports'),
     log = db.collection('adminActivity');
-  const audit = (action, target, reason) =>
+  const audit = (action, target, reason, session) =>
     log.insertOne({
       actor: user.email,
       action,
       target,
       ...(reason ? { reason } : {}),
       at: new Date(),
-    });
+    }, { session });
+  if (b.action === 'updates') {
+    return res.json(await moderationUpdates(db, b.since));
+  }
+  if (b.action === 'reviewPhoto') {
+    if (!Number.isInteger(b.index) || b.index < 0 || b.index > 4)
+      fail(400, 'Choose a valid photo.');
+    const item = await listings.findOne(
+      { adId: value(b.adId), adminRemoved: true, moderationReviewId: value(b.reviewId) },
+      { projection: { _id: 0, images: { $slice: [b.index, 1] } } },
+    );
+    if (!item?.images?.[0]) fail(404, 'Photo unavailable.');
+    return res.json({ photo: item.images[0] });
+  }
   if (b.action === 'overview') {
     const q = typeof b.q === 'string' ? b.q.trim().slice(0, 120) : '';
     const filter = q
@@ -78,7 +95,8 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
     today.setTime(
       Math.floor((today.getTime() + 18000000) / 86400000) * 86400000 - 18000000,
     );
-    const [ads, total, active, daily, queue, people, history, userCount, open] =
+    const pending = { adminRemoved: true, moderationReviewId: { $type: 'string' } };
+    const [ads, total, active, daily, queue, people, history, userCount, open, reviews, reviewCount] =
       await Promise.all([
         listings
           .find(filter, {
@@ -118,6 +136,8 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
         log.find().sort({ at: -1 }).limit(100).toArray(),
         db.collection('accountprofiles').countDocuments(),
         reports.countDocuments({ state: { $in: ['Open', 'In review'] } }),
+        listings.find(pending, { projection: reviewFields }).sort({ moderationSubmittedAt: 1, _id: 1 }).limit(50).toArray(),
+        listings.countDocuments(pending),
       ]);
     for (const ad of ads) {
       if (ad.imageCount && ad.status === 'published' && publicOrigin)
@@ -136,6 +156,8 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       history,
       userCount,
       open,
+      reviews,
+      reviewCount,
       email: user.email,
       role: admin.role,
     });
@@ -153,7 +175,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
     )
       fail(400, 'Invalid category.');
     const result = await listings.updateOne(
-      { adId: value(b.adId) },
+      { adId: value(b.adId), adminRemoved: { $ne: true } },
       { $set: { category: b.category } },
     );
     if (!result.matchedCount) fail(404, 'Ad unavailable.');
@@ -168,17 +190,36 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
           adminRemoved: true,
           adminHidden: true,
           moderationReason: value(b.reason, 400),
+          updatedAt: new Date(),
         },
       },
     );
     if (!result.modifiedCount) fail(409, 'Listing unavailable.');
     await audit('Removed ad', id, b.reason);
+  } else if (b.action === 'approveReview' || b.action === 'rejectReview') {
+    const id = value(b.adId);
+    const approve = b.action === 'approveReview';
+    const reason = approve ? undefined : value(b.reason, 400);
+    const key = { adId: id, status: 'paused', adminRemoved: true, moderationReviewId: value(b.reviewId) };
+    const review = { moderationReviewId: '', moderationSubmittedAt: '' };
+    await db.client.withSession((session) => session.withTransaction(async () => {
+      const result = await listings.updateOne(key, approve ? {
+        $set: { status: 'published', updatedAt: new Date() },
+        $unset: { ...review, adminRemoved: '', adminHidden: '', moderationReason: '' },
+      } : {
+        $set: { moderationReason: reason, updatedAt: new Date() },
+        $unset: review,
+      }, { session });
+      if (!result.modifiedCount) fail(409, 'This review has changed. Open the latest submission.');
+      await audit(approve ? 'Approved resubmission' : 'Rejected resubmission', id, reason, session);
+    }));
   } else if (['hide', 'restore'].includes(b.action)) {
     const id = value(b.adId);
     const hide = b.action === 'hide';
     const result = await listings.updateOne(
       {
         adId: id,
+        adminRemoved: { $ne: true },
         status: hide ? 'published' : 'paused',
         ...(hide ? {} : { adminHidden: true }),
       },
@@ -191,7 +232,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
             },
           }
         : {
-            $set: { status: 'published' },
+            $set: { status: 'published', updatedAt: new Date() },
             $unset: {
               adminHidden: '',
               adminRemoved: '',
