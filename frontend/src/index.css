@@ -111,8 +111,8 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .primary-button:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
 .secondary-button { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .secondary-button:hover:not(:disabled), .secondary-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-.primary-button.post-button { color: white; background: #006ce4; border-color: #006ce4; padding-inline: .875rem; border-radius: 1.5rem; white-space: nowrap; }
-.primary-button.post-button:hover:not(:disabled) { background: #0756b4; border-color: #0756b4; }
+.primary-button.post-button { color: var(--brand-header); background: #fff; border-color: #fff; padding-inline: .875rem; border-radius: 1.5rem; white-space: nowrap; }
+.primary-button.post-button:hover:not(:disabled) { background: var(--brand-tint); border-color: var(--brand-tint); }
 .post-label-short { display: none; }
 .city-selector, .search-form { border: 0; border-radius: var(--control-radius); min-height: 2.625rem; background: var(--surface); }
 .city-selector { position: relative; flex: 0 0 14rem; min-width: 0; gap: .5rem; padding-inline: .75rem .25rem; }
