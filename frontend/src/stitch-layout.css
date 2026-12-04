@@ -116,7 +116,6 @@
   :root:not([data-theme='dark']) { --page: #f5f7fa; --ink: #0f172a; --line: #dbe3ed; }
   #root { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .site-width { width: min(calc(100% - 1.75rem), calc(390px - 1.75rem)); }
-  .site-header { background: #00285e; }
   .site-header .topbar { min-height: 3.25rem; padding-top: .375rem; flex-wrap: nowrap; }
   .header-actions :is(.saved-link,.post-button) { display: none; }
   .topbar .storefront-brand { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; }
@@ -134,7 +133,6 @@
   .category-links { gap: .5rem; padding-block: .625rem; scrollbar-width: none; }
   .category-links a { min-height: 0; padding: .375rem .75rem; font-size: .75rem; background: var(--raised); }
   .category-links a .market-icon { width: .75rem; height: .75rem; }
-  .category-links a[aria-current] { background: #003580; }
   .category-filters { display: none; }
 
   .marketplace { padding-block: .875rem 1.25rem; }
@@ -142,7 +140,7 @@
   .hero-copy { width: 100%; padding: 2.5rem 1rem 1rem; align-content: end; }
   .hero h1 { margin-top: 0; font-size: 1.25rem; letter-spacing: -.025em; }
   .hero h1 span { color: inherit; }
-  .hero-photo::after { background: linear-gradient(to top, #001c47, #00285ecc 55%, #0003); }
+  .hero .hero-photo::after { background: linear-gradient(to top, #003580, #003580cc 55%, #00358033); }
   .hero :is(.desktop-hero-badge,.hero-search,.hero-listings) { display: none; }
   .hero .mobile-hero-badge { display: inline; }
   .hero p.mobile-hero-badge { display: block; max-width: 260px; margin-block: .375rem; font-size: .6875rem; line-height: 1.35; }
@@ -154,7 +152,8 @@
   .mobile-hero-actions { display: flex; gap: .5rem; padding-top: .375rem; }
   .mobile-hero-actions :is(.hero-button,.secondary-button) { min-height: 2rem; padding: .375rem .75rem; border-radius: .75rem; font-size: .75rem; }
   .mobile-hero-actions .hero-button { background: white; }
-  .mobile-hero-actions .secondary-button { background: #ffffff22; border-color: #ffffff45; color: white; }
+  .mobile-hero-actions .secondary-button { background: var(--action); border-color: var(--action); color: white; }
+  .mobile-hero-actions .secondary-button:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
   .mobile-hero-actions .market-icon { width: .75rem; height: .75rem; }
 
   .marketplace .rental-highlights, .marketplace .list-invite { display: none; }
@@ -221,7 +220,7 @@
   .mobile-navigation-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; max-width: 390px; margin-inline: auto; }
   .mobile-navigation-row > :is(a,button) { position: relative; display: grid; justify-items: center; gap: .125rem; color: var(--muted); font-size: .625rem; font-weight: 600; }
   .mobile-navigation-row > :is(a,button):is(:hover,[aria-current]), .mobile-navigation-row > .mobile-post { color: var(--accent); }
-  .mobile-navigation-row .mobile-post > span { display: grid; place-items: center; margin-top: -1rem; width: 3rem; height: 3rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--brand-header); color: white; }
+  .mobile-navigation-row .mobile-post > span { display: grid; place-items: center; margin-top: -1rem; width: 3rem; height: 3rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--action); color: white; }
   .mobile-saved-dot { position: absolute; inset: 0 calc(50% - .75rem) auto auto; width: .375rem; height: .375rem; border-radius: 50%; background: var(--error); }
   .action-toast { inset-block-end: calc(4.25rem + env(safe-area-inset-bottom)); }
 }
@@ -255,7 +254,7 @@
   gap: .375rem;
   flex-shrink: 0;
   min-height: 2.75rem;
-  color: var(--accent);
+  color: var(--action-text);
   font-size: .875rem;
   font-weight: 700;
 }
@@ -289,7 +288,7 @@
   margin: 0;
   padding: .1rem .35rem;
   border-radius: .2rem;
-  background: var(--action);
+  background: #003580;
   color: #fff;
   font-size: .65rem;
   font-weight: 700;
@@ -310,5 +309,13 @@
 }
 .marketplace .rental-card .availability[data-unavailable='true'] { background: #384354; color: #fff; }
 .marketplace .rental-card .availability::before { display: none; }
-.marketplace .rental-card .price { margin: auto 0 0; padding-top: .5rem; text-align: right; }
-.marketplace .rental-card .price strong { color: var(--ink); }
+.marketplace .rental-card .card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  margin-top: auto;
+  padding-top: .5rem;
+}
+.marketplace .rental-card .price { margin: 0 0 0 auto; text-align: right; }
+.marketplace .rental-card .price :is(strong, span) { color: var(--action-text); }
