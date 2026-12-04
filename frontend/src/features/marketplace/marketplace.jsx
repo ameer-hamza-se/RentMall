@@ -206,10 +206,10 @@ function Header({ isAdmin, city, query, category, showSearch, saved, savedCount,
               <MarketIcon name="heart" filled={saved} /><span className="saved-copy">Saved</span>
               {savedCount > 0 && <span className="saved-badge" title={`${savedCount} saved rentals`}>{savedCount}</span>}
             </NavLink>
-            <button className="primary-button post-button" type="button" aria-label="Rent something out" onClick={onPost} disabled={city !== 'sahiwal'}>
+            <button className="primary-button post-button" type="button" aria-label="List an Item" onClick={onPost} disabled={city !== 'sahiwal'}>
               <MarketIcon name="plus" />
               <span className="post-label-full">List an Item</span>
-              <span className="post-label-short" aria-hidden="true">Post ad</span>
+              <span className="post-label-short" aria-hidden="true">List an Item</span>
             </button>
             <ProfileMenu isAdmin={isAdmin} onSignOut={onSignOut} user={user} photo={photo} profileName={profileName} accountPending={accountPending} onSignIn={onSignIn} onProfile={onProfile} navigate={navigate} aboutPage={aboutPage} profilePage={profilePage} dashboardPage={dashboardPage} />
           </div>
@@ -231,7 +231,7 @@ function MobileNavigation({ navigate, onPost, onProfile, saved, savedCount, prof
       <div className="mobile-navigation-row">
         <NavLink href="/" navigate={navigate}><MarketIcon name="home" />Home</NavLink>
         <a href={rentalsHref}><MarketIcon name="search" />Explore</a>
-        <button className="mobile-post" type="button" onClick={onPost} disabled={city !== 'sahiwal'}><span><MarketIcon name="plus" /></span>Rent Out</button>
+        <button className="mobile-post" type="button" onClick={onPost} disabled={city !== 'sahiwal'}><span><MarketIcon name="plus" /></span>List an Item</button>
         <NavLink href="/?saved=1" navigate={navigate} aria-current={saved ? 'page' : undefined}>
           <MarketIcon name="heart" filled={saved} />Saved{savedCount > 0 && <span className="mobile-saved-dot" aria-label={`${savedCount} saved rentals`} />}
         </NavLink>
@@ -400,7 +400,7 @@ function Hero({ listings, link, navigate, onPost }) {
         <p className="mobile-hero-badge">Cars, tools, event gear &amp; spaces from local owners.</p>
         <div className="mobile-hero-actions">
           <a className="hero-button" href="#rental-results">Explore rentals <span aria-hidden="true">↓</span></a>
-          <button type="button" className="secondary-button" onClick={onPost}><MarketIcon name="plus" /> List Gear</button>
+          <button type="button" className="secondary-button" onClick={onPost}><MarketIcon name="plus" /> List an Item</button>
         </div>
         <form className="hero-search" onSubmit={findRentals}>
           <label>Area<select name="area" defaultValue="">
@@ -423,10 +423,10 @@ function Hero({ listings, link, navigate, onPost }) {
       </div>
       <figure className="hero-photo">
         <picture>
-          <source media="(max-width: 37rem)" srcSet="/images/stitch/station-mobile.jpg" />
-          <img src="/images/stitch/station.jpg" alt="Illustration of Sahiwal railway station" fetchPriority="high" />
+          <source media="(max-width: 37rem)" srcSet="/images/station-small.webp" />
+          <img src="/images/station-wide.webp" alt="Sahiwal station sign and red railway signal beside the tracks" fetchPriority="high" />
         </picture>
-        <figcaption><MarketIcon name="pin" /> Sahiwal railway station illustration</figcaption>
+
       </figure>
     </section>
   );
@@ -1020,6 +1020,11 @@ export function Marketplace() {
   const selected = slug && detail.errorStatus !== 404 && (detail.body?.item
     ?? all.find((item) => item.slug === slug)
     ?? ownedLocal.find((item) => item.slug === slug));
+  useEffect(() => {
+    document.title = selected?.title ? selected.title + ' · RentMall Sahiwal'
+      : aboutPage ? 'About RentMall' : saved ? 'Saved rentals · RentMall'
+      : slug && detail.errorStatus === 404 ? 'Listing not found · RentMall' : 'RentMall · Rentals in Sahiwal';
+  }, [selected?.title, aboutPage, saved, slug, detail.errorStatus]);
   const identityReady = !!user || ready;
   const recordAnalytics = useAnalytics({ location, user, ready: identityReady, detailSlug: browse && selected && !ownedSlugs.has(selected.slug) ? selected.slug : null });
   const detailBackUrl = params.get('from') === 'profile' ? '/?profile=1' : link({ listing: null });

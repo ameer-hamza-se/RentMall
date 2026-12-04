@@ -1,7 +1,31 @@
 {
-  "functions": { "api/admin-gateway.js": { "maxDuration": 60 } },
+  "functions": {
+    "api/admin-gateway.js": {
+      "maxDuration": 60
+    }
+  },
   "rewrites": [
-    { "source": "/admin", "destination": "/api/admin-gateway" },
-    { "source": "/notfound", "destination": "/index.html" }
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "listing"
+        }
+      ],
+      "destination": "/api/listing-page"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/admin-gateway"
+    },
+    {
+      "source": "/notfound",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    }
   ]
 }

@@ -6,8 +6,12 @@ export function Dialog({ title, subtitle, className = '', headingMark, onClose, 
 
   useEffect(() => {
     const node = dialog.current;
+    const trigger = document.activeElement;
     node.showModal();
-    return () => node.close();
+    return () => {
+      node.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
   }, []);
 
   useEffect(() => {
