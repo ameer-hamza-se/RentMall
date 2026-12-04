@@ -25,8 +25,8 @@
 .results-toolbar .filters input::placeholder { color: var(--muted); }
 .results-toolbar .filters > button {
   min-height: 1.875rem; padding: .375rem .75rem;
-  border-radius: .75rem; color: var(--violet);
-  background: color-mix(in srgb, var(--violet) 7%, var(--surface)); font-size: .75rem; font-weight: 700;
+  border-radius: .75rem; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface)); font-size: .75rem; font-weight: 700;
 }
 @media (min-width: 40rem) {
   .results-toolbar h1, .results-toolbar h2 { font-size: 1.5rem; }
@@ -90,17 +90,17 @@
 .inner-heading { margin-block: .75rem 1.5rem; padding: clamp(1rem, 3vw, 1.75rem); border-radius: 1rem; background: var(--brand-header); color: white; }
 .inner-heading h1 { margin: 0; color: white; }
 .inner-heading :is(p,.dashboard-controls label) { margin-top: .375rem; color: var(--brand-tint); }
-.profile-loading-avatar { display: grid; place-items: center; background: var(--raised); color: var(--violet); }
+.profile-loading-avatar { display: grid; place-items: center; background: var(--raised); color: var(--accent); }
 .detail-content, .detail-image { border-radius: 1rem; }
-.detail-content .eyebrow { padding: .25rem .625rem; border-radius: .5rem; background: color-mix(in srgb, var(--violet) 9%, var(--surface)); }
-.detail-content .price strong { color: var(--violet); }
-.dashboard-metric strong { color: var(--violet); }
+.detail-content .eyebrow { padding: .25rem .625rem; border-radius: .5rem; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.detail-content .price strong { color: var(--accent); }
+.dashboard-metric strong { color: var(--accent); }
 
 @media (width < 64rem) {
   html { scroll-padding-top: 11.5rem; }
   .mobile-header-search { display: flex; align-items: center; gap: .25rem; padding: .25rem; margin-bottom: .625rem; border-radius: .875rem; background: var(--surface); color: var(--ink); }
   .mobile-header-search .search-form { padding-inline: .5rem .25rem; }
-  .mobile-filter-button { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .5rem; background: var(--raised); color: var(--violet); }
+  .mobile-filter-button { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .5rem; background: var(--raised); color: var(--accent); }
   .category-filters { display: none; }
 }
 @media (37rem < width < 64rem) {
@@ -113,10 +113,10 @@
 
 @media (max-width: 37rem) {
   :root { --site-gutter: .875rem; }
-  :root:not([data-theme='dark']) { --page: #f8fafc; --ink: #0f172a; --line: #e2e8f0; }
+  :root:not([data-theme='dark']) { --page: #f5f7fa; --ink: #0f172a; --line: #dbe3ed; }
   #root { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .site-width { width: min(calc(100% - 1.75rem), calc(390px - 1.75rem)); }
-  .site-header { background: #3f2768; }
+  .site-header { background: #00285e; }
   .site-header .topbar { min-height: 3.25rem; padding-top: .375rem; flex-wrap: nowrap; }
   .header-actions :is(.saved-link,.post-button) { display: none; }
   .topbar .storefront-brand { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; }
@@ -130,11 +130,11 @@
   .mobile-header-search input { padding: .375rem; font-size: .75rem; }
   .mobile-header-search .search-button { min-height: 1.75rem; width: auto; padding-inline: .5rem; font-size: .6875rem; }
   .mobile-header-search .market-icon { width: .875rem; height: .875rem; }
-  .mobile-filter-button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .75rem; background: color-mix(in srgb, var(--violet) 10%, var(--surface)); color: var(--violet); }
+  .mobile-filter-button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .75rem; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
   .category-links { gap: .5rem; padding-block: .625rem; scrollbar-width: none; }
   .category-links a { min-height: 0; padding: .375rem .75rem; font-size: .75rem; background: var(--raised); }
   .category-links a .market-icon { width: .75rem; height: .75rem; }
-  .category-links a[aria-current] { background: #523682; }
+  .category-links a[aria-current] { background: #003580; }
   .category-filters { display: none; }
 
   .marketplace { padding-block: .875rem 1.25rem; }
@@ -142,7 +142,7 @@
   .hero-copy { width: 100%; padding: 2.5rem 1rem 1rem; align-content: end; }
   .hero h1 { margin-top: 0; font-size: 1.25rem; letter-spacing: -.025em; }
   .hero h1 span { color: inherit; }
-  .hero-photo::after { background: linear-gradient(to top, #201037, #3f2768cc 55%, #0003); }
+  .hero-photo::after { background: linear-gradient(to top, #001c47, #00285ecc 55%, #0003); }
   .hero :is(.desktop-hero-badge,.hero-search,.hero-listings) { display: none; }
   .hero .mobile-hero-badge { display: inline; }
   .hero p.mobile-hero-badge { display: block; max-width: 260px; margin-block: .375rem; font-size: .6875rem; line-height: 1.35; }
@@ -191,9 +191,9 @@
   .marketplace .listing-card .card-info { padding: .625rem; }
   .marketplace .card-info .availability-row { position: absolute; inset: .5rem auto auto .5rem; margin: 0; pointer-events: none; }
   .marketplace .card-info .availability { padding: .125rem .375rem; border-radius: 1rem; background: #087456; color: white; font-size: .6875rem; }
-  .marketplace .card-info .availability[data-unavailable='true'] { background: #494a54; }
+  .marketplace .card-info .availability[data-unavailable='true'] { background: #384354; }
   .marketplace .card-info .availability::before { width: .375rem; height: .375rem; background: white; }
-  .mobile-card-category { display: inline-flex; align-self: start; margin-bottom: .25rem; padding: .125rem .375rem; border-radius: .25rem; background: #f0ebf8; color: #523682; font-size: .625rem; font-weight: 600; }
+  .mobile-card-category { display: inline-flex; align-self: start; margin-bottom: .25rem; padding: .125rem .375rem; border-radius: .25rem; background: #e8f1ff; color: #003580; font-size: .625rem; font-weight: 600; }
   .marketplace .card-info h3 { font-size: .75rem; line-height: 1rem; }
   .marketplace .price strong { color: var(--ink); font-size: .875rem; }
   .marketplace .price span, .marketplace .card-location { font-size: .6875rem; }
@@ -215,12 +215,12 @@
   .mobile-local-note { display: grid; gap: .375rem; margin-top: 1.25rem; padding: .875rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); text-align: center; }
   .mobile-local-note h2 { font-size: .75rem; }
   .mobile-local-note :is(p,span) { color: var(--muted); font-size: .625rem; }
-  .mobile-local-note span { color: var(--violet); font-weight: 700; }
+  .mobile-local-note span { color: var(--accent); font-weight: 700; }
   .site-footer { display: none; }
   .mobile-navigation { display: block; position: fixed; z-index: 6; inset: auto 0 0; padding: .375rem .875rem calc(.375rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
   .mobile-navigation-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; max-width: 390px; margin-inline: auto; }
   .mobile-navigation-row > :is(a,button) { position: relative; display: grid; justify-items: center; gap: .125rem; color: var(--muted); font-size: .625rem; font-weight: 600; }
-  .mobile-navigation-row > :is(a,button):is(:hover,[aria-current]), .mobile-navigation-row > .mobile-post { color: var(--violet); }
+  .mobile-navigation-row > :is(a,button):is(:hover,[aria-current]), .mobile-navigation-row > .mobile-post { color: var(--accent); }
   .mobile-navigation-row .mobile-post > span { display: grid; place-items: center; margin-top: -1rem; width: 3rem; height: 3rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--brand-header); color: white; }
   .mobile-saved-dot { position: absolute; inset: 0 calc(50% - .75rem) auto auto; width: .375rem; height: .375rem; border-radius: 50%; background: var(--error); }
   .action-toast { inset-block-end: calc(4.25rem + env(safe-area-inset-bottom)); }
@@ -255,9 +255,60 @@
   gap: .375rem;
   flex-shrink: 0;
   min-height: 2.75rem;
-  color: var(--violet);
+  color: var(--accent);
   font-size: .875rem;
   font-weight: 700;
 }
 .catalog-category-heading a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .catalog-category-heading .market-icon { width: .875rem; height: .875rem; }
+
+
+/* Public rental cards */
+.marketplace .rental-card { box-shadow: 0 2px 8px #111b2b16; }
+.marketplace .listing-card.rental-card > .listing-photo {
+  height: auto;
+  aspect-ratio: 5 / 4;
+}
+.marketplace .rental-card .favorite {
+  width: clamp(2rem, 6vw, 2.5rem);
+  height: clamp(2rem, 6vw, 2.5rem);
+  background: #fff;
+  color: #171c24;
+  box-shadow: 0 2px 6px #111b2b22;
+}
+.marketplace .rental-card .favorite[aria-pressed='true'] { color: #a21a36; }
+.marketplace .rental-card .favorite .market-icon { width: 1.125rem; height: 1.125rem; filter: none; }
+.marketplace .rental-card .favorite .save-spinner { filter: none; }
+.marketplace .listing-card.rental-card .card-info {
+  gap: .35rem;
+  padding: clamp(.55rem, 2vw, .85rem);
+}
+.marketplace .rental-card .mobile-card-category {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0;
+  padding: .1rem .35rem;
+  border-radius: .2rem;
+  background: var(--action);
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 700;
+}
+.marketplace .rental-card .card-info h3 {
+  font-size: clamp(.82rem, 2.4vw, 1rem);
+  line-height: 1.25;
+  font-weight: 700;
+}
+.marketplace .rental-card .card-info h3 a { white-space: normal; overflow-wrap: anywhere; }
+.marketplace .rental-card .card-location { margin: 0; padding: 0; border: 0; }
+.marketplace .rental-card .availability-row { position: static; margin: 0; align-self: flex-start; }
+.marketplace .rental-card .availability {
+  padding: .1rem .35rem;
+  border-radius: .25rem;
+  background: #087456;
+  color: #fff;
+}
+.marketplace .rental-card .availability[data-unavailable='true'] { background: #384354; color: #fff; }
+.marketplace .rental-card .availability::before { display: none; }
+.marketplace .rental-card .price { margin: auto 0 0; padding-top: .5rem; text-align: right; }
+.marketplace .rental-card .price strong { color: var(--ink); }
