@@ -1,4 +1,4 @@
-import { moderationUpdates } from './live.js';
+import { moderationUpdates, publishModerationUpdate } from './live.js';
 
 const reviewFields = { _id: 0, adId: 1, title: 1, category: 1, area: 1, summary: 1, priceMinor: 1, rateUnit: 1, imageCount: 1, photoUrl: 1, moderationReason: 1, moderationSubmittedAt: 1, moderationReviewId: 1 };
 
@@ -11,6 +11,11 @@ function value(text, max = 180) {
   return text.trim();
 }
 export async function moderationData(db, b, user, admin, res, publicOrigin) {
+  if (b.action === 'reportStatus') {
+    const id = value(b.adId) + '-' + user.uid;
+    const record = await db.collection('adminReports').findOne({ _id: id }, { projection: { _id: 1 } });
+    return res.json({ reported: !!record });
+  }
   if (b.action === 'report') {
     const listings = db.collection('listings'),
       reports = db.collection('adminReports');
@@ -29,7 +34,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       ].includes(reason)
     )
       fail(400, 'Choose a report reason.');
-    await reports.updateOne(
+    const result = await reports.updateOne(
       { _id: ad.adId + '-' + user.uid },
       {
         $setOnInsert: {
@@ -45,6 +50,8 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       },
       { upsert: true },
     );
+    if (!result.upsertedCount) fail(409, 'You already reported this ad.');
+    publishModerationUpdate(db);
     return res.json({ ok: true });
   }
   const listings = db.collection('listings'),
@@ -179,7 +186,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       { $set: { category: b.category } },
     );
     if (!result.matchedCount) fail(404, 'Ad unavailable.');
-    await audit('Changed category', b.adId + ' · ' + b.category);
+    await audit('Changed category', b.adId + ' ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ' + b.category);
   } else if (b.action === 'remove') {
     const id = value(b.adId);
     const result = await listings.updateOne(
@@ -260,5 +267,6 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
     if (admin.role !== 'owner') fail(403, 'Owner access required.');
     await audit(b.action, uid);
   } else fail(400, 'Unknown action.');
+  publishModerationUpdate(db);
   return res.json({ ok: true });
 }

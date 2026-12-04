@@ -1,5 +1,5 @@
 import { adminRequest } from '../../api/admin-request.js';
-import { AdminAccess, ReportAd } from '../account/admin-access.jsx';
+import { AdminAccess, ListingReport } from '../account/admin-access.jsx';
 import { useAnalytics, useImpression } from '../analytics/use-analytics.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
@@ -579,7 +579,7 @@ function Filters({ units, maxPrice, sort, onApply }) {
   );
 }
 
-function Detail({ item, onReport, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
+function Detail({ item, reportControl, onContact, favorite, pending, onFavorite, backUrl, navigate }) {
   return (
     <main className="site-width detail-page" id="main-content">
       <NavLink className="back-link inner-back-link" href={backUrl} navigate={navigate}>Back to rentals</NavLink>
@@ -590,7 +590,7 @@ function Detail({ item, onReport, onContact, favorite, pending, onFavorite, back
             <p className="eyebrow">{categoryLabels[item.category]}</p>
             <div className="detail-utilities">
               {item.adId && <small className="ad-id">Ad ID {item.adId}</small>}
-              <button className="report-listing-link" type="button" onClick={onReport}><MarketIcon name="flag" />Report this ad</button>
+              {reportControl}
             </div>
           </div>
           <h1>{item.title}</h1>
@@ -1105,7 +1105,7 @@ export function Marketplace() {
           <NavLink className="back-link" href={link({ listing: null, saved: null })} navigate={navigate}>Back to rentals</NavLink>
         </main>
       ) : slug ? (
-        selected ? <><Detail onReport={()=>setModal({name:user?'report':'account'})} key={slug} item={selected} pending={favoriteChanges.get(uid)?.has(selected.slug)} favorite={favorites.has(selected.slug)} onFavorite={canInteractWithListing(selected) ? toggleFavorite : undefined} onContact={canInteractWithListing(selected) ? () => contactOwner(selected) : undefined} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
+        selected ? <><Detail reportControl={<ListingReport key={JSON.stringify([user?.uid, selected.adId])} user={user} item={selected} onSignIn={() => setModal({name:'account'})} notify={notify} />} key={slug} item={selected} pending={favoriteChanges.get(uid)?.has(selected.slug)} favorite={favorites.has(selected.slug)} onFavorite={canInteractWithListing(selected) ? toggleFavorite : undefined} onContact={canInteractWithListing(selected) ? () => contactOwner(selected) : undefined} backUrl={detailBackUrl} navigate={navigate} />{ownershipRetry}</> : detail.status === 'loading' ? (
           <DetailSkeleton backUrl={detailBackUrl} navigate={navigate} reconnecting={detail.reconnecting} />
         ) : (
           <main className="site-width unavailable" id="main-content">
@@ -1244,11 +1244,6 @@ export function Marketplace() {
         }} />
       )}
       {user && adminUid===user.uid && adminMode==='credentials' && <AdminAccess user={user} mode={adminMode} onClose={()=>navigate('/')} />}
-      {user && selected && modal?.name === 'report' && <ReportAd user={user} item={selected}
-        onClose={() => setModal(null)} onSubmitted={() => {
-          setModal(null);
-          notify('Report submitted.');
-        }} />}
       {uid && modal?.name === 'contact'  && selected?.slug === modal.slug && selected.available !== false && <ListingContact key={slug} item={selected} user={user} onClose={() => setModal(null)} />}
     </>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog } from '../../components/dialog.jsx';
 import { adminRequest } from '../../api/admin-request.js';
 import { MarketIcon } from '../marketplace/market-icon.jsx';
@@ -123,7 +123,31 @@ export function AdminAccess({ user, mode, onClose }) {
     </Dialog>
   );
 }
-export function ReportAd({ user, item, onClose, onSubmitted }) {
+export function ListingReport({ user, item, onSignIn, notify }) {
+  const [reported, setReported] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (user) adminRequest('reportStatus', user, { adId: item.adId })
+      .then((result) => { if (active && result.reported) setReported(true); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user, item.adId]);
+  return <>
+    <button className="report-listing-link" type="button" disabled={reported}
+      onClick={() => user ? setOpen(true) : onSignIn()}>
+      <MarketIcon name="flag" />{reported ? 'Ad reported' : 'Report this ad'}
+    </button>
+    {open && !reported && <ReportAd user={user} item={item} onClose={() => setOpen(false)}
+      onSubmitted={(duplicate) => {
+        setReported(true);
+        setOpen(false);
+        notify(duplicate ? 'You already reported this ad.' : 'Report submitted.');
+      }} />}
+  </>;
+}
+
+function ReportAd({ user, item, onClose, onSubmitted }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -145,7 +169,8 @@ export function ReportAd({ user, item, onClose, onSubmitted }) {
             });
             onSubmitted();
           } catch (err) {
-            setError(err.message);
+            if (err.status === 409) onSubmitted(true);
+            else setError(err.message);
           } finally {
             setBusy(false);
           }

@@ -39,7 +39,7 @@ export function moderationRouter({
       const body = JSON.parse(req.body.toString('utf8'));
       if (!body || typeof body.action !== 'string')
         return res.status(400).json({ error: 'Invalid action.' });
-      if (body.action !== 'report' && !['owner', 'admin'].includes(grant.role))
+      if (!['report', 'reportStatus'].includes(body.action) && !['owner', 'admin'].includes(grant.role))
         return res.status(403).json({ error: 'Admin access required.' });
       try {
         return await moderationData(

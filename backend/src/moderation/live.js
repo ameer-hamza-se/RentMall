@@ -3,6 +3,13 @@ import { randomUUID } from 'node:crypto';
 const collections = ['listings', 'adminReports', 'adminActivity', 'accountprofiles'];
 const feeds = new WeakMap();
 
+export function publishModerationUpdate(db) {
+  const feed = feeds.get(db);
+  if (!feed) return;
+  feed.revision = randomUUID();
+  for (const listener of feed.listeners) listener();
+}
+
 export async function moderationUpdates(db, since) {
   let feed = feeds.get(db);
   if (!feed) {
@@ -12,10 +19,7 @@ export async function moderationUpdates(db, since) {
   if (!feed.stream && Date.now() >= feed.retryAt) {
     const stream = db.watch([{ $match: { 'ns.coll': { $in: collections } } }], { maxAwaitTimeMS: 1000 });
     feed.stream = stream;
-    const publish = () => {
-      feed.revision = randomUUID();
-      for (const listener of feed.listeners) listener();
-    };
+    const publish = () => publishModerationUpdate(db);
     const consume = async () => {
       try {
         while (!stream.closed) {
