@@ -1,6 +1,25 @@
+import { randomUUID } from 'node:crypto';
 import { moderationUpdates, publishModerationUpdate } from './live.js';
 
 const reviewFields = { _id: 0, adId: 1, title: 1, category: 1, area: 1, summary: 1, priceMinor: 1, rateUnit: 1, imageCount: 1, photoUrl: 1, moderationReason: 1, moderationSubmittedAt: 1, moderationReviewId: 1 };
+
+const blockingReportStates = ['Open', 'In review', 'Dismissed'];
+const reportIndexes = new WeakMap();
+
+function ensureReportIndex(db) {
+  if (!reportIndexes.has(db)) {
+    const ready = db.collection('adminReports').createIndex(
+      { adId: 1, reporter: 1 },
+      { name: 'one_unresolved_report_per_user', unique: true,
+        partialFilterExpression: { state: { $in: blockingReportStates } } },
+    ).catch((error) => {
+      reportIndexes.delete(db);
+      throw error;
+    });
+    reportIndexes.set(db, ready);
+  }
+  return reportIndexes.get(db);
+}
 
 function fail(status, message) {
   throw Object.assign(Error(message), { status });
@@ -12,8 +31,10 @@ function value(text, max = 180) {
 }
 export async function moderationData(db, b, user, admin, res, publicOrigin) {
   if (b.action === 'reportStatus') {
-    const id = value(b.adId) + '-' + user.uid;
-    const record = await db.collection('adminReports').findOne({ _id: id }, { projection: { _id: 1 } });
+    const record = await db.collection('adminReports').findOne(
+      { adId: value(b.adId), reporter: user.uid, state: { $in: blockingReportStates } },
+      { projection: { _id: 1 } },
+    );
     return res.json({ reported: !!record });
   }
   if (b.action === 'report') {
@@ -34,23 +55,23 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       ].includes(reason)
     )
       fail(400, 'Choose a report reason.');
-    const result = await reports.updateOne(
-      { _id: ad.adId + '-' + user.uid },
-      {
-        $setOnInsert: {
-          adId: ad.adId,
-          title: ad.title,
-          owner: ad.ownerUid,
-          reporter: user.uid,
-          reason,
-          detail: value(b.detail || reason, 500),
-          state: 'Open',
-          createdAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-    if (!result.upsertedCount) fail(409, 'You already reported this ad.');
+    await ensureReportIndex(db);
+    try {
+      await reports.insertOne({
+        _id: randomUUID(),
+        adId: ad.adId,
+        title: ad.title,
+        owner: ad.ownerUid,
+        reporter: user.uid,
+        reason,
+        detail: value(b.detail || reason, 500),
+        state: 'Open',
+        createdAt: new Date(),
+      });
+    } catch (error) {
+      if (error.code === 11000) fail(409, 'You already reported this ad.');
+      throw error;
+    }
     publishModerationUpdate(db);
     return res.json({ ok: true });
   }

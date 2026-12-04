@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../components/dialog.jsx';
 import { adminRequest } from '../../api/admin-request.js';
 import { MarketIcon } from '../marketplace/market-icon.jsx';
@@ -126,12 +126,28 @@ export function AdminAccess({ user, mode, onClose }) {
 export function ListingReport({ user, item, onSignIn, notify }) {
   const [reported, setReported] = useState(false);
   const [open, setOpen] = useState(false);
+  const revision = useRef(0);
   useEffect(() => {
+    if (!user) return;
     let active = true;
-    if (user) adminRequest('reportStatus', user, { adId: item.adId })
-      .then((result) => { if (active && result.reported) setReported(true); })
-      .catch(() => {});
-    return () => { active = false; };
+    async function checkStatus() {
+      if (document.hidden) return;
+      const request = ++revision.current;
+      try {
+        const result = await adminRequest('reportStatus', user, { adId: item.adId });
+        if (active && request === revision.current) setReported(result.reported);
+      } catch { /* Keep the last confirmed status until the next check. */ }
+    }
+    void checkStatus();
+    const timer = setInterval(checkStatus, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', checkStatus);
+    window.addEventListener('focus', checkStatus);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', checkStatus);
+      window.removeEventListener('focus', checkStatus);
+    };
   }, [user, item.adId]);
   return <>
     <button className="report-listing-link" type="button" disabled={reported}
@@ -140,6 +156,7 @@ export function ListingReport({ user, item, onSignIn, notify }) {
     </button>
     {open && !reported && <ReportAd user={user} item={item} onClose={() => setOpen(false)}
       onSubmitted={(duplicate) => {
+        revision.current++;
         setReported(true);
         setOpen(false);
         notify(duplicate ? 'You already reported this ad.' : 'Report submitted.');
