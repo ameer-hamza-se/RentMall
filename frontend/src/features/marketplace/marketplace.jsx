@@ -12,7 +12,6 @@ import { ListingGallery } from './listing-gallery.jsx';
 import { MarketIcon } from './market-icon.jsx';
 import { OwnerAvatar, ProfileAvatar } from './profile-avatar.jsx';
 import { ListingContact } from './listing-contact.jsx';
-import { PostRental } from './rental-dialogs.jsx';
 import { useApi } from '../../api/use-api.js';
 
 const money = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 });
@@ -25,6 +24,7 @@ const categoryDetails = {
   events: { icon: 'calendar', description: 'Venues and event equipment' },
   tools: { icon: 'tool', description: 'Tools and machinery' },
 };
+const PostRental = lazy(() => import('./rental-dialogs.jsx').then(module => ({ default: module.PostRental })));
 const Dashboard = lazy(() => import('../analytics/dashboard.jsx'));
 const AccountDialog = lazy(() => import('../account/account-dialog.jsx'));
 
@@ -1225,6 +1225,7 @@ export function Marketplace() {
           />
         </Suspense>
       )}
+      <Suspense fallback={<span role="status" className="sr-only">Loading listing form…</span>}>
       {uid && modal?.name === 'post' && <PostRental user={user} ownerUid={uid} ownerAds={myAds} onClose={() => setModal(null)} onPosted={(ad) => {
         notify('Ad posted.');
         updateOwnAds((existing) => existing && [...existing.filter((item) => item.slug !== ad.slug), ad]);
@@ -1240,6 +1241,7 @@ export function Marketplace() {
           catalog.invalidate();
         }} />
       )}
+      </Suspense>
       {profilePage && ownerUid && modal?.name === 'delete-ad' && ownedSlugs.has(modal.item.slug) && (
         <DeleteAdDialog item={modal.item} user={user} onClose={() => setModal(null)} onDeleted={(item) => {
           notify('Ad deleted.');

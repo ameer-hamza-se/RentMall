@@ -21,7 +21,8 @@
     },
     {
       "src": "/notfound$",
-      "dest": "/index.html"
+      "dest": "/index.html",
+      "status": 404
     },
     {
       "src": "/sitemap\\.xml$",
