@@ -4,28 +4,36 @@
       "maxDuration": 60
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/",
+      "src": "/$",
+      "dest": "/api/listing-page",
       "has": [
         {
           "type": "query",
           "key": "listing"
         }
-      ],
-      "destination": "/api/listing-page"
+      ]
     },
     {
-      "source": "/admin",
-      "destination": "/api/admin-gateway"
+      "src": "/admin$",
+      "dest": "/api/admin-gateway"
     },
     {
-      "source": "/notfound",
-      "destination": "/index.html"
+      "src": "/notfound$",
+      "dest": "/index.html"
     },
     {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "src": "/sitemap\\.xml$",
+      "dest": "/api/sitemap"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/.*",
+      "dest": "/404.html",
+      "status": 404
     }
   ]
 }
