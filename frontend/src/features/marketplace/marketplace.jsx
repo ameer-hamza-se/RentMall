@@ -426,7 +426,7 @@ function Hero({ listings, link, navigate, onPost }) {
           <source media="(max-width: 37rem)" srcSet="/images/station-small.webp" />
           <img src="/images/station-wide.webp" alt="Sahiwal station sign and red railway signal beside the tracks" fetchPriority="high" />
         </picture>
-
+        <figcaption><MarketIcon name="pin" /> Sahiwal railway station</figcaption>
       </figure>
     </section>
   );

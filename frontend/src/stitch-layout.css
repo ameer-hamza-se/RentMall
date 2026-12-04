@@ -312,17 +312,6 @@
 .marketplace .rental-card .price strong { color: var(--ink); }
 
 .hero .hero-photo img { object-position: right top; }
-@media (min-width: 64rem) {
-  .hero-copy { width: min(67%, 56rem); }
-  .hero .hero-photo::after { background: linear-gradient(90deg, #001c47f5, #003580cb 47%, transparent 73%); }
-}
-@media (max-width: 63.999rem) {
-  .hero { display: flex; flex-direction: column; background: var(--brand-header); }
-  .hero .hero-photo { position: relative; order: -1; width: 100%; aspect-ratio: 3.6; margin: 0; }
-  .hero .hero-photo::after { display: none; }
-  .hero .hero-copy { padding: 1rem 1.25rem; }
-}
 @media (max-width: 37rem) {
-  .hero .hero-photo { aspect-ratio: 2.5; }
   .mobile-header-search .search-button, .mobile-header-search button, .category-bar .category-links a { min-height: 2.75rem; }
 }
