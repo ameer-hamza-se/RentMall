@@ -359,7 +359,6 @@ function FavoriteButton({ item, saved, pending, onToggle, showLabel = false }) {
 
 function ListingCard({ item, href, navigate, favorite, pending, onFavorite, actions, owner, record }) {
   const card = useImpression(item.slug, record);
-  const price = <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>;
   return (
     <article className={actions ? 'listing-card' : 'listing-card rental-card'} ref={card}>
       {owner ? <OwnerListingPhoto item={item} user={owner} /> : <ListingPhoto item={item} />}
@@ -369,18 +368,13 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
         <p className="card-location">
           <span className="city-pin card-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
           <span className="card-area">{[item.area, 'Sahiwal'].filter(Boolean).join(', ')}</span>
-          {actions && <OwnerAvatar key={item.slug} slug={item.slug} />}
+          <OwnerAvatar key={item.slug} slug={item.slug} />
         </p>
         {actions && item.adminHidden ? <p className="owner-moderation-status" data-pending={!!item.moderationReviewId}>
           <strong>{item.moderationReviewId ? 'Pending review' : item.adminRemoved ? 'Removed by RentMall' : 'Hidden by RentMall'}</strong>
           {!item.adminRemoved && item.moderationReason && <span>{item.moderationReason}</span>}
         </p> : <Availability item={item} onChange={actions?.availability} />}
-        {actions ? price : (
-          <div className="card-footer">
-            <OwnerAvatar key={item.slug} slug={item.slug} />
-            {price}
-          </div>
-        )}
+        <p className="price"><strong>{money.format(item.priceMinor / 100)}</strong><span> / {item.rateUnit}</span></p>
       </div>
       {actions && <OwnerAdActions item={item} actions={actions} />}
       {onFavorite && <FavoriteButton item={item} saved={favorite} pending={pending} onToggle={onFavorite} />}
