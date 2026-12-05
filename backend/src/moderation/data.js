@@ -207,7 +207,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       { $set: { category: b.category } },
     );
     if (!result.matchedCount) fail(404, 'Ad unavailable.');
-    await audit('Changed category', b.adId + ' ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ' + b.category);
+    await audit('Changed category', `${b.adId} · ${b.category}`);
   } else if (b.action === 'remove') {
     const id = value(b.adId);
     const result = await listings.updateOne(
