@@ -147,8 +147,8 @@ function ProfileMenu({ isAdmin, user, photo, profileName, accountPending, onSign
 function AboutPage({ navigate }) {
   return (
     <main id="main-content" className="site-width about-page">
-      <NavLink href="/" navigate={navigate} className="back-link">Back to rentals</NavLink>
-      <header className="about-intro">
+      <NavLink href="/" navigate={navigate} className="back-link inner-back-link">Back to rentals</NavLink>
+      <header className="about-intro inner-heading">
         <h1>About RentMall</h1>
         <p>We built RentMall as a student project to make it easier to find local rentals in Sahiwal. Renters can browse available listings, and owners can post ads, manage availability, and update their listings in one place.</p>
       </header>
@@ -360,10 +360,10 @@ function FavoriteButton({ item, saved, pending, onToggle, showLabel = false }) {
 function ListingCard({ item, href, navigate, favorite, pending, onFavorite, actions, owner, record }) {
   const card = useImpression(item.slug, record);
   return (
-    <article className={actions ? 'listing-card' : 'listing-card rental-card'} ref={card}>
+    <article className="listing-card rental-card" ref={card}>
       {owner ? <OwnerListingPhoto item={item} user={owner} variant="card" /> : <ListingPhoto item={item} variant="card" />}
       <div className="card-info">
-        <span className="mobile-card-category">{categoryLabels[item.category]}</span>
+        <span className="rental-category">{categoryLabels[item.category]}</span>
         <h3>{owner && item.adminHidden ? item.title : <NavLink className="card-link" href={href} navigate={navigate}>{item.title}</NavLink>}</h3>
         <p className="card-location">
           <span className="city-pin card-pin" aria-hidden="true"><MarketIcon name="pin" /></span>
@@ -592,7 +592,7 @@ function Detail({ item, reportControl, onContact, favorite, pending, onFavorite,
         <ListingGallery key={item.slug} item={item} />
         <article className="detail-content">
           <div className="detail-meta">
-            <p className="eyebrow">{categoryLabels[item.category]}</p>
+            <p className="rental-category">{categoryLabels[item.category]}</p>
             <div className="detail-utilities">
               {item.adId && <small className="ad-id">Ad ID {item.adId}</small>}
               {reportControl}
