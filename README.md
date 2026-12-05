@@ -1,6 +1,6 @@
 # RentMall
 
-RentMall is a local rental marketplace. This supervisor demo opens with Sahiwal and shows Lahore and Faisalabad as coming soon.
+RentMall is a local rental marketplace.
 
 ## Project folders
 
