@@ -175,3 +175,39 @@ test('owner avatars expose only the photo for a published listing', async (conte
     await missing.text();
   }
 });
+
+test('public photo cards use smaller WebP thumbnails and keep the original for the gallery', async (context) => {
+  const { default: sharp } = await import('sharp');
+  const original = await sharp({
+    create: { width: 1200, height: 900, channels: 3, background: '#003580' },
+  }).jpeg().toBuffer();
+  const updatedAt = new Date('2026-01-01T00:00:00.000Z');
+  let published = true;
+  context.mock.method(Listing, 'findOne', (filter) => {
+    assert.equal(filter.status, 'published');
+    assert.deepEqual(filter.adminRemoved, { $ne: true });
+    return { schemaLevelProjections: () => ({
+      lean: async () => published ? { updatedAt, images: ['data:image/jpeg;base64,' + original.toString('base64')] } : null,
+    }) };
+  });
+
+  const appServer = createApp({ allowedOrigins: [], getDatabaseStatus: () => 'connected', useDatabase: true }).listen(0, '127.0.0.1');
+  await once(appServer, 'listening');
+  context.after(() => new Promise((resolve) => appServer.close(resolve)));
+  const url = 'http://127.0.0.1:' + appServer.address().port + '/api/v1/listings/test-photo/photos/0';
+  const gallery = await fetch(url);
+  assert.equal(gallery.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await gallery.arrayBuffer()), original);
+
+  const cardUrl = url + '?variant=card&v=' + encodeURIComponent(updatedAt.toISOString());
+  const card = await fetch(cardUrl);
+  assert.equal(card.headers.get('content-type'), 'image/webp');
+  const thumbnail = Buffer.from(await card.arrayBuffer());
+  assert.ok(thumbnail.length < original.length);
+  assert.equal((await sharp(thumbnail).metadata()).width, 640);
+
+  published = false;
+  const hidden = await fetch(cardUrl);
+  assert.equal(hidden.status, 404);
+  await hidden.text();
+});

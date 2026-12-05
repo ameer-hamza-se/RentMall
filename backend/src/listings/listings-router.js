@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import sharp from 'sharp';
 import { AccountProfile, validPhoto } from '../accounts/accounts-router.js';
 import { Listing, publishedSahiwal } from './listing-model.js';
 import { rateUnits } from '../../../shared/catalog.js';
@@ -91,12 +92,30 @@ export function createListingsRouter({ useDatabase, fallbackListings }) {
     if (!/^[0-4]$/.test(index) || !useDatabase) return response.sendStatus(404);
     const item = await Listing.findOne({ ...publicListing, slug }, { _id: 0, updatedAt: 1, images: { $slice: [Number(index), 1] } }).schemaLevelProjections(false).lean();
     if (!item?.images?.[0]) return response.sendStatus(404);
+    const original = Buffer.from(item.images[0].split(',')[1], 'base64');
+    let photo = original;
+    let format = 'jpeg';
+    if (request.query.variant === 'card') {
+      try {
+        const thumbnail = await sharp(original, { limitInputPixels: 4_000_000 })
+          .rotate()
+          .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 78 })
+          .toBuffer();
+        if (thumbnail.length < original.length) {
+          photo = thumbnail;
+          format = 'webp';
+        }
+      } catch {
+        // Existing listings may contain images the thumbnail decoder cannot process.
+      }
+    }
     response.set({
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'Cache-Control': item.updatedAt && request.query.v === item.updatedAt.toISOString()
         ? 'private, max-age=3600'
         : 'public, max-age=60, must-revalidate',
-    }).type('jpeg').send(Buffer.from(item.images[0].split(',')[1], 'base64'));
+    }).type(format).send(photo);
   });
 
   router.get('/:slug/owner-avatar', async (request, response) => {

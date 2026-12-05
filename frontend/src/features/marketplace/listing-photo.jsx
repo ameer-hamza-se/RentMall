@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { apiOrigin } from '../../api/api-client.js';
 import { getOwnerAdPhoto } from './marketplace-api.js';
 
-export function OwnerListingPhoto({ item, user, index = 0 }) {
-  if (!item.adminHidden || !(item.imageCount > index)) return <ListingPhoto item={item} index={index} />;
+export function OwnerListingPhoto({ item, user, index = 0, variant }) {
+  if (!item.adminHidden || !(item.imageCount > index)) return <ListingPhoto item={item} index={index} variant={variant} />;
   return <PrivatePhoto key={item.slug + ':' + index + ':' + item.updatedAt} slug={item.slug} user={user} index={index} />;
 }
 
@@ -37,12 +38,13 @@ export function UploadedPhoto({ file, alt = '', ...props }) {
   return <img ref={image} alt={alt} {...props} />;
 }
 
-export function ListingPhoto({ item, index = 0, loading = 'lazy' }) {
+export function ListingPhoto({ item, index = 0, loading = 'lazy', variant }) {
   if (item.photos?.[index] instanceof Blob) return <UploadedPhoto file={item.photos[index]} className="listing-photo" />;
-  const origin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-  const version = item.updatedAt ? '?v=' + encodeURIComponent(item.updatedAt) : '';
+  const params = new URLSearchParams();
+  if (item.updatedAt) params.set('v', item.updatedAt);
+  if (variant === 'card') params.set('variant', variant);
   const source = item.imageCount > index
-    ? origin + '/api/v1/listings/' + encodeURIComponent(item.slug) + '/photos/' + index + version
+    ? apiOrigin + '/api/v1/listings/' + encodeURIComponent(item.slug) + '/photos/' + index + (params.size ? '?' + params : '')
     : item.photoUrl;
   if (source) return <img className="listing-photo" src={source} alt="" loading={loading} decoding="async" />;
   return <div className="listing-photo photo-empty">No photo added</div>;

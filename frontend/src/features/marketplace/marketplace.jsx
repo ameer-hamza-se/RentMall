@@ -361,7 +361,7 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
   const card = useImpression(item.slug, record);
   return (
     <article className={actions ? 'listing-card' : 'listing-card rental-card'} ref={card}>
-      {owner ? <OwnerListingPhoto item={item} user={owner} /> : <ListingPhoto item={item} />}
+      {owner ? <OwnerListingPhoto item={item} user={owner} variant="card" /> : <ListingPhoto item={item} variant="card" />}
       <div className="card-info">
         <span className="mobile-card-category">{categoryLabels[item.category]}</span>
         <h3>{owner && item.adminHidden ? item.title : <NavLink className="card-link" href={href} navigate={navigate}>{item.title}</NavLink>}</h3>
