@@ -19,6 +19,7 @@ export function AdminAccess({ user, mode, onClose }) {
       await adminRequest('unlock', user, { pin: form.get('pin') });
       if (mode === 'credentials') {
         const {
+          browserPopupRedirectResolver,
           EmailAuthProvider,
           GoogleAuthProvider,
           reauthenticateWithPopup,
@@ -30,7 +31,7 @@ export function AdminAccess({ user, mode, onClose }) {
             user,
             EmailAuthProvider.credential(user.email, form.get('current')),
           );
-        else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+        else await reauthenticateWithPopup(user, new GoogleAuthProvider(), browserPopupRedirectResolver);
         await updatePassword(user, form.get('password'));
         await adminRequest('logout');
         element.reset();
