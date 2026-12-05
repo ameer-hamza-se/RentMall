@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import { moderationUpdates, publishModerationUpdate } from './live.js';
 
@@ -157,7 +158,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
           .toArray(),
         db
           .collection('accountprofiles')
-          .find({}, { projection: { firebaseUid: 1, name: 1, accountType: 1 } })
+          .find({}, { projection: { firebaseUid: 1, name: 1, accountType: 1, photo: 1 } })
           .sort({ createdAt: -1 })
           .limit(100)
           .toArray(),
@@ -167,7 +168,25 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
         listings.find(pending, { projection: reviewFields }).sort({ moderationSubmittedAt: 1, _id: 1 }).limit(50).toArray(),
         listings.countDocuments(pending),
       ]);
+    const profiles = new Map(people.map(person => [person.firebaseUid, person]));
+    const missing = [...new Set(ads.map(ad => ad.ownerUid).filter(uid => uid && !profiles.has(uid)))];
+    if (missing.length) {
+      const owners = await db.collection('accountprofiles').find({ firebaseUid: { $in: missing } },
+        { projection: { firebaseUid: 1, name: 1, accountType: 1, photo: 1 } }).toArray();
+      for (const owner of owners) profiles.set(owner.firebaseUid, owner);
+    }
+    for (const person of profiles.values()) {
+      const original = person.photo;
+      delete person.photo;
+      if (typeof original !== 'string' || !original.startsWith('data:image/jpeg;base64,')) continue;
+      try {
+        const bytes = Buffer.from(original.slice(23), 'base64');
+        const avatar = await sharp(bytes).rotate().resize(64, 64).webp({ quality: 76 }).toBuffer();
+        person.photo = 'data:image/webp;base64,' + avatar.toString('base64');
+      } catch { /* Legacy photos can be unavailable. */ }
+    }
     for (const ad of ads) {
+      ad.publisher = profiles.get(ad.ownerUid) || { firebaseUid: ad.ownerUid };
       if (ad.imageCount && ad.status === 'published' && publicOrigin)
         ad.photoUrl = new URL(
           '/api/v1/listings/' + encodeURIComponent(ad.slug) + '/photos/0',
