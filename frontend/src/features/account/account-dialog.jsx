@@ -1,6 +1,6 @@
 import { BrandLogo } from '../../components/brand-logo.jsx';
 import { useState } from 'react';
-import { createUserWithEmailAndPassword, GoogleAuthProvider, getAdditionalUserInfo, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
+import { browserPopupRedirectResolver, createUserWithEmailAndPassword, GoogleAuthProvider, getAdditionalUserInfo, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, requestProfile } from './account-api.js';
 import { validateDetails } from '../../../../shared/profile-details.js';
 import { Dialog } from '../../components/dialog.jsx';
@@ -98,7 +98,7 @@ function CredentialsDialog({ onClose, onAuthenticated }) {
     setError('');
     setBusy(true);
     try {
-      const result = await signInWithPopup(auth, new GoogleAuthProvider());
+      const result = await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
       onAuthenticated(getAdditionalUserInfo(result)?.isNewUser === true);
     } catch (failure) {
       if (failure.code !== 'auth/popup-closed-by-user') {

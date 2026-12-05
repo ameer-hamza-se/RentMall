@@ -1,6 +1,13 @@
 import { requestJson } from '../../api/api-client.js';
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  onAuthStateChanged,
+  signOut,
+} from 'firebase/auth';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -9,7 +16,11 @@ const config = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-export const auth = Object.values(config).every(Boolean) ? getAuth(initializeApp(config)) : null;
+export const auth = Object.values(config).every(Boolean)
+  ? initializeAuth(initializeApp(config), {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  })
+  : null;
 
 export function logoutAccount() {
   return signOut(auth);
