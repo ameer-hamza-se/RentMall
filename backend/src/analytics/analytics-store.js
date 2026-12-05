@@ -17,6 +17,7 @@ const dailySchema = new mongoose.Schema({
   impressions: { type: Number, default: 0 }, clicks: { type: Number, default: 0 },
 }, { bufferCommands: false, versionKey: false });
 dailySchema.index({ ownerUid: 1, day: 1, slug: 1 });
+dailySchema.index({ slug: 1 });
 export const AnalyticsDaily = mongoose.model('AnalyticsDaily', dailySchema);
 
 export function createAnalyticsStore({ listings = Listing, gates = AnalyticsGate, dailyStats = AnalyticsDaily, connection = mongoose.connection } = {}) {

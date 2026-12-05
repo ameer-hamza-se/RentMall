@@ -333,12 +333,14 @@ function DeleteAdDialog({ item, user, onClose, onDeleted }) {
   }
 
   return (
-    <Dialog title="Delete ad?" onClose={onClose} busy={saving}>
+    <Dialog title="Delete ad?" className="delete-ad-dialog"
+      headingMark={<span className="delete-dialog-icon" aria-hidden="true"><MarketIcon name="trash" /></span>}
+      onClose={onClose} busy={saving}>
       <div className="dialog-body">
-        <p>“{item.title}” will be permanently removed from RentMall.</p>
+        <p><strong>{item.title}</strong> will be permanently removed from RentMall.</p>
         {error && <p className="account-error" role="alert">{error}</p>}
         <div className="dialog-actions">
-          <button type="button" className="secondary-button" disabled={saving} onClick={onClose}>Cancel</button>
+          <button type="button" className="secondary-button" data-initial-focus disabled={saving} onClick={onClose}>Cancel</button>
           <button type="button" className="primary-button delete-confirm" disabled={saving} onClick={confirm}>{saving ? 'Deleting…' : 'Delete ad'}</button>
         </div>
       </div>
@@ -385,6 +387,8 @@ function ListingCard({ item, href, navigate, favorite, pending, onFavorite, acti
 }
 
 function Hero({ listings, link, navigate, onPost }) {
+  const popular = useApi('/listings/popular');
+  const popularListings = popular.body?.items ?? [];
   const areas = [...new Set(listings.map((item) => item.area?.trim()).filter((area) => area && area.toLowerCase() !== 'sahiwal'))].sort();
   function findRentals(event) {
     event.preventDefault();
@@ -419,8 +423,8 @@ function Hero({ listings, link, navigate, onPost }) {
           </select></label>
           <button type="submit" className="primary-button"><MarketIcon name="search" /> Search</button>
         </form>
-        {listings.length > 0 && <div className="hero-listings"><span>Browse listings:</span>
-          {listings.slice(0, 4).map(({ slug, title }) => <NavLink key={slug} href={link({ listing: slug })} navigate={navigate}>{title}</NavLink>)}
+        {popularListings.length > 0 && <div className="hero-listings"><span>Popular rentals</span>
+          {popularListings.slice(0, 5).map(({ slug, title }) => <NavLink key={slug} href={link({ listing: slug })} navigate={navigate} title={title}>{title}</NavLink>)}
         </div>}
       </div>
       <figure className="hero-photo">

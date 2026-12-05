@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import sharp from 'sharp';
+import { AnalyticsDaily } from '../analytics/analytics-store.js';
 import { AccountProfile, validPhoto } from '../accounts/accounts-router.js';
 import { Listing, publishedSahiwal } from './listing-model.js';
 import { rateUnits } from '../../../shared/catalog.js';
@@ -85,6 +86,40 @@ export function createListingsRouter({ useDatabase, fallbackListings }) {
 
     const results = await discoverListings(filters, useDatabase, fallbackListings);
     response.json({ ...results, page: filters.page, pageSize: filters.pageSize });
+  });
+
+  router.get('/popular', async (_request, response) => {
+    if (!useDatabase) return response.json({ items: [] });
+
+    const rank = { score: -1, clicks: -1, createdAt: -1, slug: 1 };
+    const items = await Listing.aggregate([
+      { $match: publicListing },
+      { $project: { _id: 0, slug: 1, title: 1, category: 1, createdAt: 1 } },
+      { $lookup: {
+        from: AnalyticsDaily.collection.name,
+        localField: 'slug',
+        foreignField: 'slug',
+        pipeline: [{ $group: {
+          _id: null,
+          clicks: { $sum: '$clicks' },
+          impressions: { $sum: '$impressions' },
+        } }],
+        as: 'engagement',
+      } },
+      { $set: {
+        clicks: { $ifNull: [{ $first: '$engagement.clicks' }, 0] },
+        impressions: { $ifNull: [{ $first: '$engagement.impressions' }, 0] },
+      } },
+      { $set: { score: { $add: ['$clicks', '$impressions'] } } },
+      { $project: { engagement: 0, impressions: 0 } },
+      { $sort: { category: 1, ...rank } },
+      { $group: { _id: '$category', winner: { $first: '$$ROOT' } } },
+      { $replaceWith: '$winner' },
+      { $sort: rank },
+      { $limit: 5 },
+      { $project: { slug: 1, title: 1, category: 1 } },
+    ]);
+    return response.json({ items });
   });
 
   router.get('/:slug/photos/:index', async (request, response) => {

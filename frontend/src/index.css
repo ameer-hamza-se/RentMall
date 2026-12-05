@@ -164,7 +164,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .hero-search select { width: 100%; padding-block: .25rem; padding-inline-end: .25rem; font-size: .875rem; color: var(--ink); }
 .hero-search .primary-button { min-height: 2.75rem; border-radius: .75rem; white-space: nowrap; padding-inline: .75rem; }
 .hero-listings { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; color: var(--brand-tint); font-size: .75rem; }
-.hero-listings a { padding: .25rem .625rem; border: 1px solid #ffffff45; border-radius: 1rem; color: white; background: #ffffff24; }
+.hero-listings a { max-width: min(100%, 13rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .25rem .625rem; border: 1px solid #ffffff45; border-radius: 1rem; color: white; background: #ffffff24; }
 .hero-listings a:hover { background: #ffffff3d; }
 .hero-search :focus-visible { outline-color: var(--accent); outline-offset: 1px; }
 .hero-button { background: var(--brand-tint); color: var(--brand-header); }
@@ -667,6 +667,27 @@ body:has(.rental-dialog[open]) { overflow: hidden; }
   gap: .375rem;
 }
 .detail-listing-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+.delete-ad-dialog { width: min(calc(100% - 1.5rem), 26rem); }
+.delete-ad-dialog .dialog-header { align-items: center; border: 0; padding: 1.25rem 1.25rem .75rem; }
+.delete-ad-dialog .dialog-heading { display: flex; align-items: center; gap: .75rem; }
+.delete-ad-dialog .dialog-heading h2 { font-size: 1.25rem; font-weight: 600; }
+.delete-dialog-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--error) 10%, var(--surface));
+  color: var(--error);
+}
+.delete-dialog-icon .market-icon { width: 1rem; height: 1rem; }
+.delete-ad-dialog .close-button { width: 2.25rem; height: 2.25rem; flex: none; background: transparent; }
+.delete-ad-dialog .close-button:hover:not(:disabled) { background: var(--raised); }
+.delete-ad-dialog .dialog-body { display: grid; gap: 1rem; padding: 0 1.25rem 1.25rem; }
+.delete-ad-dialog .dialog-body > p:first-child { color: var(--secondary); line-height: 1.5; overflow-wrap: anywhere; }
+.delete-ad-dialog .dialog-body strong { color: var(--ink); font-weight: 600; }
+.delete-ad-dialog .dialog-actions { justify-content: flex-end; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .primary-button.delete-confirm { background: #a6243a; border-color: #a6243a; }
 .primary-button.delete-confirm:hover:not(:disabled) { background: #821a2c; border-color: #821a2c; }
 .listing-card .card-info { grid-template-rows: auto auto 1fr auto; }
