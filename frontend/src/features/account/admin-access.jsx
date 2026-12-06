@@ -39,7 +39,8 @@ export function AdminAccess({ user, mode, onClose }) {
         setUpdated(true);
         return;
       }
-      window.location.replace('/admin');
+      if (window.location.pathname === '/admin') window.location.reload();
+      else window.location.replace('/admin');
     } catch (e) {
       setError(e.message);
     } finally {

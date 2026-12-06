@@ -5,7 +5,7 @@ export const listingSorts = [
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },
 ];
-export const searchableFields = ['title', 'area', 'city', 'summary', 'keywords'];
+export const searchableFields = ['title', 'area', 'city', 'summary', 'keywords', 'adId'];
 export const relatedSearchFields = ['title', 'keywords'];
 const commonSearchWords = new Set(['a', 'an', 'for', 'in', 'rent', 'rental', 'rentals', 'the', 'to']);
 
@@ -40,6 +40,7 @@ function wordPattern(words) {
 }
 
 export function listingSearchCriteria(query) {
+  query = query.trim().replace(/^ad\s*id\s*[:#]?\s*(\d{6})$/i, '$1');
   const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
     .filter((word) => !commonSearchWords.has(word));
   return [...new Set(words)].map((word) => {

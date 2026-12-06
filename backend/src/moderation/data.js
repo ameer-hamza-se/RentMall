@@ -123,6 +123,10 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
           ],
         }
       : { adminRemoved: { $ne: true } };
+    if (b.ownerUid) {
+      delete filter.adminRemoved;
+      filter.ownerUid = value(b.ownerUid, 128);
+    }
     const page = Math.max(
       0,
       Math.min(Number.isSafeInteger(b.page) ? b.page : 0, 100000),
@@ -175,6 +179,12 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
         listings.find(pending, { projection: reviewFields }).sort({ moderationSubmittedAt: 1, _id: 1 }).limit(50).toArray(),
         listings.countDocuments(pending),
       ]);
+    const counts = await listings.aggregate([
+      { $match: { ownerUid: { $in: people.map(person => person.firebaseUid) } } },
+      { $group: { _id: '$ownerUid', count: { $sum: 1 } } },
+    ]).toArray();
+    const countsByOwner = new Map(counts.map(row => [row._id, row.count]));
+    for (const person of people) person.adCount = countsByOwner.get(person.firebaseUid) || 0;
     const profiles = new Map(people.map(person => [person.firebaseUid, person]));
     const missing = [...new Set(ads.map(ad => ad.ownerUid).filter(uid => uid && !profiles.has(uid)))];
     if (missing.length) {
