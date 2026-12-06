@@ -4,16 +4,23 @@ import { moderationUpdates, publishModerationUpdate } from './live.js';
 
 const reviewFields = { _id: 0, adId: 1, title: 1, category: 1, area: 1, summary: 1, priceMinor: 1, rateUnit: 1, imageCount: 1, photoUrl: 1, moderationReason: 1, moderationSubmittedAt: 1, moderationReviewId: 1 };
 
-const blockingReportStates = ['Open', 'In review', 'Dismissed'];
+const activeReportStates = ['Open', 'In review'];
 const reportIndexes = new WeakMap();
 
 function ensureReportIndex(db) {
   if (!reportIndexes.has(db)) {
     const ready = db.collection('adminReports').createIndex(
-      { adId: 1, reporter: 1 },
-      { name: 'one_unresolved_report_per_user', unique: true,
-        partialFilterExpression: { state: { $in: blockingReportStates } } },
-    ).catch((error) => {
+      { reporter: 1, adId: 1 },
+      { name: 'one_active_report_per_user', unique: true,
+        partialFilterExpression: { state: { $in: activeReportStates } } },
+    ).then(async () => {
+      // Install the active-only constraint before retiring the legacy index.
+      try {
+        await db.collection('adminReports').dropIndex('one_unresolved_report_per_user');
+      } catch (error) {
+        if (error.code !== 27) throw error; // IndexNotFound on new or migrated databases.
+      }
+    }).catch((error) => {
       reportIndexes.delete(db);
       throw error;
     });
@@ -33,7 +40,7 @@ function value(text, max = 180) {
 export async function moderationData(db, b, user, admin, res, publicOrigin) {
   if (b.action === 'reportStatus') {
     const record = await db.collection('adminReports').findOne(
-      { adId: value(b.adId), reporter: user.uid, state: { $in: blockingReportStates } },
+      { adId: value(b.adId), reporter: user.uid, state: { $in: activeReportStates } },
       { projection: { _id: 1 } },
     );
     return res.json({ reported: !!record });
@@ -152,7 +159,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
         listings.countDocuments({ status: 'published' }),
         listings.countDocuments({ createdAt: { $gte: today } }),
         reports
-          .find({ state: { $in: ['Open', 'In review'] } })
+          .find({ state: { $in: activeReportStates } })
           .sort({ createdAt: -1 })
           .limit(100)
           .toArray(),
@@ -164,7 +171,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
           .toArray(),
         log.find().sort({ at: -1 }).limit(100).toArray(),
         db.collection('accountprofiles').countDocuments(),
-        reports.countDocuments({ state: { $in: ['Open', 'In review'] } }),
+        reports.countDocuments({ state: { $in: activeReportStates } }),
         listings.find(pending, { projection: reviewFields }).sort({ moderationSubmittedAt: 1, _id: 1 }).limit(50).toArray(),
         listings.countDocuments(pending),
       ]);
@@ -298,7 +305,7 @@ export async function moderationData(db, b, user, admin, res, publicOrigin) {
       ? b.state
       : 'Resolved';
     await reports.updateMany(
-      { _id: { $in: ids }, state: { $in: ['Open', 'In review'] } },
+      { _id: { $in: ids }, state: { $in: activeReportStates } },
       { $set: { state, actor: user.uid, updatedAt: new Date() } },
     );
     await audit(state, ids.join(', '));
